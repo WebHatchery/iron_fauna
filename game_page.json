@@ -5,6 +5,11 @@
     "class": "in-development"
   },
   "canvas_rendering": "pixelated",
+  "viewport": {
+    "normal": "1280x720",
+    "minimum": "960x540",
+    "portrait": "Show the enlarge-window message; landscape is required"
+  },
   "about": [
     "Capture unusual creatures, graft them into battle companions, and ride them against the factories that turned life into machinery."
   ],
@@ -27,7 +32,7 @@
     },
     {
       "key": "MENU / CODEX",
-      "desc": "Visible overworld navigation buttons return to the menu or open the Codex"
+      "desc": "Visible overworld navigation buttons return to the menu, open the Codex, or reopen HELP"
     },
     {
       "key": "CONTINUE",

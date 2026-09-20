@@ -11,7 +11,11 @@ use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::{draw_ui_text_ex, RectExt, VirtualUi};
 
-pub struct BestiaryScreen;
+pub struct BestiaryScreen {
+    /// A Codex-opened bestiary returns to the Codex after dismissal.
+    pub return_to_codex: bool,
+    selected: Option<String>,
+}
 
 const COLS: usize = 6;
 const CELL_W: f32 = 198.0;
@@ -20,8 +24,15 @@ const GRID_X: f32 = 28.0;
 const GRID_Y: f32 = 108.0;
 
 impl BestiaryScreen {
+    pub fn new(return_to_codex: bool) -> Self {
+        Self {
+            return_to_codex,
+            selected: None,
+        }
+    }
+
     /// Returns true when the player dismisses the screen.
-    pub fn draw(&self, data: &GameData, session: &GameSession, ui: &VirtualUi) -> bool {
+    pub fn draw(&mut self, data: &GameData, session: &GameSession, ui: &VirtualUi) -> bool {
         let mut close = is_key_pressed(KeyCode::Escape);
         let mouse = ui.mouse_position();
         clear_background(Color::new(0.05, 0.055, 0.07, 1.0));
@@ -64,10 +75,18 @@ impl BestiaryScreen {
                 hovered = Some(sp);
             }
             self.draw_cell(session, rect, sp, owned, is_hovered);
+            if is_hovered && is_mouse_button_released(MouseButton::Left) {
+                self.selected = Some(sp.id.clone());
+            }
         }
 
-        // Detail bar for the hovered species.
-        self.draw_detail(data, session, hovered, mouse);
+        // Detail bar keeps the last tap selected after the finger leaves the
+        // cell. Hover remains a useful preview on desktop.
+        let selected = self
+            .selected
+            .as_deref()
+            .and_then(|id| species.iter().copied().find(|sp| sp.id == id));
+        self.draw_detail(data, session, selected.or(hovered), mouse);
 
         if menu_button(
             Rect::new(LOGICAL_WIDTH - 190.0, 44.0, 150.0, 38.0),
@@ -199,7 +218,7 @@ impl BestiaryScreen {
 
         let Some(sp) = hovered else {
             draw_text_block(
-                "Hover a core to inspect its chassis. Catch them in the wild or free them from the factories.",
+                "Tap a core to inspect its chassis. Catch them in the wild or free them from the factories.",
                 bar.x + 18.0,
                 bar.y + 30.0,
                 text_w,

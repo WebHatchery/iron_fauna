@@ -49,6 +49,8 @@ pub(super) struct MenuState {
     pub just_acted: bool,
     /// Previous "can act" reading, for rising-edge auto-open in Wait mode.
     pub prev_ready: bool,
+    /// First row currently visible in the bounded command panel.
+    pub scroll: usize,
 }
 
 impl Default for MenuState {
@@ -62,13 +64,14 @@ impl Default for MenuState {
             forced_hop: false,
             just_acted: false,
             prev_ready: false,
+            scroll: 0,
         }
     }
 }
 
 /// A top-level command, filtered to what's currently possible.
 #[derive(Clone, Copy)]
-enum RootCmd {
+pub(super) enum RootCmd {
     Attack,
     Utility,
     Reinforce,
@@ -113,6 +116,57 @@ impl Part {
 }
 
 impl BattleScreen {
+    pub(super) const MENU_ROW_HEIGHT: f32 = 40.0;
+    pub(super) const MENU_MAX_ROWS: usize = 8;
+
+    pub(super) fn menu_rect(&self, row_count: usize, has_hint: bool) -> macroquad::prelude::Rect {
+        let visible = row_count.clamp(1, Self::MENU_MAX_ROWS);
+        let hint_height = if has_hint { 28.0 } else { 0.0 };
+        let height = 18.0 + 44.0 + visible as f32 * Self::MENU_ROW_HEIGHT + hint_height + 58.0;
+        macroquad::prelude::Rect::new(
+            crate::ui::LOGICAL_WIDTH - 460.0,
+            86.0,
+            436.0,
+            height.min(crate::ui::LOGICAL_HEIGHT - 104.0),
+        )
+    }
+
+    pub(super) fn visible_row_range(&self, row_count: usize) -> std::ops::Range<usize> {
+        let max_start = row_count.saturating_sub(Self::MENU_MAX_ROWS);
+        let start = self.menu.scroll.min(max_start);
+        start..(start + row_count.saturating_sub(start).min(Self::MENU_MAX_ROWS))
+    }
+
+    pub(super) fn keep_cursor_visible(&mut self, row_count: usize) {
+        let max_start = row_count.saturating_sub(Self::MENU_MAX_ROWS);
+        if self.menu.cursor < self.menu.scroll {
+            self.menu.scroll = self.menu.cursor;
+        } else if self.menu.cursor >= self.menu.scroll + Self::MENU_MAX_ROWS {
+            self.menu.scroll = self.menu.cursor + 1 - Self::MENU_MAX_ROWS;
+        }
+        self.menu.scroll = self.menu.scroll.min(max_start);
+    }
+
+    pub(super) fn menu_footer_rects(
+        rect: macroquad::prelude::Rect,
+    ) -> [macroquad::prelude::Rect; 4] {
+        let y = rect.bottom() - 50.0;
+        [
+            macroquad::prelude::Rect::new(rect.x + 12.0, y, 92.0, 38.0),
+            macroquad::prelude::Rect::new(rect.x + 112.0, y, 92.0, 38.0),
+            macroquad::prelude::Rect::new(rect.x + 212.0, y, 92.0, 38.0),
+            macroquad::prelude::Rect::new(rect.x + 312.0, y, 112.0, 38.0),
+        ]
+    }
+
+    pub(super) fn target_switch_rects(
+        rect: macroquad::prelude::Rect,
+    ) -> [macroquad::prelude::Rect; 2] {
+        [
+            macroquad::prelude::Rect::new(rect.right() - 224.0, rect.y + 10.0, 100.0, 34.0),
+            macroquad::prelude::Rect::new(rect.right() - 116.0, rect.y + 10.0, 104.0, 34.0),
+        ]
+    }
     // ------------------------------------------------------------------
     // Open / close scheduling
     // ------------------------------------------------------------------
@@ -189,6 +243,7 @@ impl BattleScreen {
         self.menu.cursor = 0;
         self.menu.pending_weapon = None;
         self.menu.forced_hop = false;
+        self.menu.scroll = 0;
     }
 
     /// A command resolved: close the menu, let the clock breathe, and re-prompt
@@ -298,7 +353,7 @@ impl BattleScreen {
         };
         let u = &self.battle.units[id];
         match weapon {
-            WeaponRef::Natural => u.natural_cooldown <= 0.0,
+            WeaponRef::Natural => u.natural_cooldown <= 0.0 && u.vigor >= 2.0,
             WeaponRef::Mount(m) => {
                 u.mounts
                     .get(m)
@@ -309,6 +364,82 @@ impl BattleScreen {
                         .is_some_and(|d| u.vigor >= d.vigor_cost)
             }
         }
+    }
+
+    pub(super) fn root_row(&self, data: &GameData, command: RootCmd) -> (String, bool) {
+        let Some(id) = self.battle.ridden_unit() else {
+            return (command.label().to_owned(), matches!(command, RootCmd::Hop));
+        };
+        let u = &self.battle.units[id];
+        match command {
+            RootCmd::Attack => (
+                "Attack".to_owned(),
+                self.weapon_list(data)
+                    .iter()
+                    .any(|weapon| self.weapon_ready(data, *weapon)),
+            ),
+            RootCmd::Reinforce => {
+                let ready =
+                    u.reinforce_cooldown <= 0.0 && u.vigor >= data.balance.vigor.reinforce_cost;
+                let reason = if u.reinforce_cooldown > 0.0 {
+                    format!("cooldown {:.1}s", u.reinforce_cooldown)
+                } else if u.vigor < data.balance.vigor.reinforce_cost {
+                    format!("need {:.0} vigor", data.balance.vigor.reinforce_cost)
+                } else {
+                    "ready".to_owned()
+                };
+                (
+                    format!(
+                        "Reinforce · cost {:.0} vigor — {}",
+                        data.balance.vigor.reinforce_cost, reason
+                    ),
+                    ready,
+                )
+            }
+            RootCmd::Regrow => (
+                "Regrow limb · cost varies with damage".to_owned(),
+                u.regrow_target.is_none() && u.limbs.iter().any(|limb| limb.severed),
+            ),
+            RootCmd::Item => (
+                "Item".to_owned(),
+                self.battle.potion_ready() || !self.battle.usable_ammo(data).is_empty(),
+            ),
+            RootCmd::Utility | RootCmd::Hop | RootCmd::Stance | RootCmd::Pass => {
+                (command.label().to_owned(), true)
+            }
+        }
+    }
+
+    pub(super) fn utility_status(&self, data: &GameData, mount: usize) -> (bool, String) {
+        let Some(id) = self.battle.ridden_unit() else {
+            return (false, "no rider".to_owned());
+        };
+        let u = &self.battle.units[id];
+        let Some(m) = u.mounts.get(mount) else {
+            return (false, "missing graft".to_owned());
+        };
+        let Some(def) = data.graftware.get(&m.def_id) else {
+            return (false, "missing definition".to_owned());
+        };
+        let vigor_cost = def.effect.and_then(|effect| match effect {
+            crate::data::graftware::GraftEffect::Heal { vigor_cost, .. }
+            | crate::data::graftware::GraftEffect::ShieldCore { vigor_cost, .. } => {
+                Some(vigor_cost)
+            }
+            _ => None,
+        });
+        let status = if !m.usable() {
+            "graft damaged".to_owned()
+        } else if !u.limbs[m.limb_index].intact() {
+            "limb lost".to_owned()
+        } else if m.cooldown > 0.0 {
+            format!("cooldown {:.1}s", m.cooldown)
+        } else if let Some(cost) = vigor_cost.filter(|cost| u.vigor < *cost) {
+            format!("need {:.0} vigor", cost)
+        } else {
+            "ready".to_owned()
+        };
+        (status == "ready", status)
     }
 
     pub(super) fn ensure_valid_target(&mut self) {

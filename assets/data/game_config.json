@@ -30,7 +30,7 @@
     "dialogue": "Touch CONTINUE · Space / Enter",
     "battle": "Touch COMMANDS and PAUSE · keyboard: Enter/Space and P",
     "battle_menu": "Touch a row or UP/DOWN, then SELECT · BACK returns",
-    "codex": "Touch CLOSE CODEX · keyboard: Tab / Esc · 1-8 jump",
+    "codex": "Touch CLOSE CODEX · keyboard: Tab / Esc · 1-7 jump",
     "outcome": "Touch CONTINUE · Enter / Space"
   }
 }

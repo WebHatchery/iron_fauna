@@ -6,10 +6,16 @@ use crate::data::GameData;
 use crate::model::creature::CreatureInstance;
 use crate::state::GameSession;
 use crate::ui::creature_art;
-use crate::ui::{element_color, menu_button, LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use crate::ui::{
+    element_color, logical_mouse_released, menu_button, LOGICAL_HEIGHT, LOGICAL_WIDTH,
+};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::{draw_ui_text_ex, RectExt, VirtualUi};
+
+mod help;
+
+const HELP_BUTTON: Rect = Rect::new(1022.0, 18.0, 100.0, 44.0);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OutfitAction {
@@ -39,11 +45,16 @@ pub enum OutfitAction {
 pub struct OutfitScreen {
     pub selected: Option<u64>,
     pub selected_slot: Option<(String, usize)>,
+    pub(crate) roster_scroll: ScrollArea,
+    pub(crate) item_scroll: ScrollArea,
+    pub(crate) help_open: bool,
 }
 
 struct RosterRowContext<'a> {
     data: &'a GameData,
     mouse: Vec2,
+    action_mouse: Vec2,
+    accepts_press: bool,
     actions: &'a mut Vec<OutfitAction>,
     content: Rect,
     slots_free: u32,
@@ -56,16 +67,33 @@ struct MountInteraction<'a> {
 }
 
 impl OutfitScreen {
+    /// Capture hook for the persistent, reopenable bench guide.
+    pub fn force_help_capture(&mut self) {
+        self.help_open = true;
+    }
+
     pub fn draw(
-        &self,
+        &mut self,
         data: &GameData,
         session: &GameSession,
         ui: &VirtualUi,
     ) -> Vec<OutfitAction> {
         let mut actions = Vec::new();
         let mouse = ui.mouse_position();
+        let was_help_open = self.help_open;
+        let mut help_input_consumed = false;
 
-        if is_key_pressed(KeyCode::Escape) {
+        if self.help_open {
+            if is_key_pressed(KeyCode::Escape) || logical_mouse_released(HELP_BUTTON) {
+                self.help_open = false;
+                help_input_consumed = true;
+            }
+        } else if logical_mouse_released(HELP_BUTTON) {
+            self.help_open = true;
+            help_input_consumed = true;
+        }
+
+        if is_key_pressed(KeyCode::Escape) && !was_help_open && !help_input_consumed {
             actions.push(OutfitAction::Back);
         }
 
@@ -73,6 +101,12 @@ impl OutfitScreen {
         self.draw_roster(data, session, mouse, &mut actions);
         self.draw_creature_panel(data, session, mouse, &mut actions);
         self.draw_item_panel(data, session, mouse, &mut actions);
+        if self.help_open {
+            self.draw_help();
+        }
+        if was_help_open || help_input_consumed {
+            actions.clear();
+        }
         actions
     }
 
@@ -96,17 +130,23 @@ impl OutfitScreen {
             TextStyle::new(18.0, dark::TEXT).params(),
         );
         if menu_button(
-            Rect::new(rect.right() - 130.0, rect.y + 8.0, 116.0, 36.0),
+            Rect::new(rect.right() - 130.0, rect.y + 4.0, 116.0, 44.0),
             "Back [Esc]",
             true,
             mouse,
         ) {
             actions.push(OutfitAction::Back);
         }
+        menu_button(
+            Rect::new(rect.right() - 240.0, rect.y + 4.0, 100.0, 44.0),
+            "HELP",
+            true,
+            mouse,
+        );
     }
 
     fn draw_roster(
-        &self,
+        &mut self,
         data: &GameData,
         session: &GameSession,
         mouse: Vec2,
@@ -126,19 +166,36 @@ impl OutfitScreen {
             TextStyle::new(16.0, dark::TEXT),
         );
         let content = rect.inset(12.0);
-        let mut y = content.y + 40.0;
+        let base_view = Rect::new(content.x, content.y + 30.0, content.w, content.h - 30.0);
+        let view = base_view;
+        let stored_count = roster.stored().count();
+        let total_height =
+            40.0 + roster.party.len() as f32 * 52.0 + 34.0 + stored_count as f32 * 52.0;
+        self.roster_scroll.update_at(view, total_height, mouse);
+        let mut y = view.y + 10.0 - self.roster_scroll.offset();
 
         let slots_free = roster.slots_free(data);
+        let accepts_press = !self.roster_scroll.absorbs_press();
         let mut row_context = RosterRowContext {
             data,
             mouse,
+            action_mouse: if accepts_press {
+                mouse
+            } else {
+                vec2(-10000.0, -10000.0)
+            },
+            accepts_press,
             actions,
             content,
             slots_free,
             selected: self.selected,
         };
         for creature in roster.party_members() {
-            y = self.roster_row(&mut row_context, y, creature, true);
+            if y + 46.0 >= view.y && y <= view.bottom() {
+                y = self.roster_row(&mut row_context, y, creature, true);
+            } else {
+                y += 52.0;
+            }
         }
         y += 10.0;
         draw_ui_text_ex(
@@ -152,9 +209,10 @@ impl OutfitScreen {
         let stored: Vec<_> = roster.stored().collect();
         for creature in stored {
             any_stored = true;
-            y = self.roster_row(&mut row_context, y, creature, false);
-            if y > content.bottom() - 40.0 {
-                break;
+            if y + 46.0 >= view.y && y <= view.bottom() {
+                y = self.roster_row(&mut row_context, y, creature, false);
+            } else {
+                y += 52.0;
             }
         }
         if !any_stored {
@@ -165,6 +223,7 @@ impl OutfitScreen {
                 TextStyle::new(14.0, dark::TEXT_DIM).params(),
             );
         }
+        self.roster_scroll.draw_scrollbar(view, total_height);
     }
 
     fn roster_row(
@@ -213,17 +272,17 @@ impl OutfitScreen {
             row.y + 38.0,
             TextStyle::new(12.0, dark::TEXT_DIM).params(),
         );
-        if hovered && is_mouse_button_released(MouseButton::Left) {
+        if ctx.accepts_press && hovered && is_mouse_button_released(MouseButton::Left) {
             ctx.actions.push(OutfitAction::SelectCreature(creature.id));
         }
         let btn = Rect::new(row.right() - 62.0, row.y + 8.0, 56.0, 30.0);
         if in_party {
-            if menu_button(btn, "Store", true, ctx.mouse) {
+            if menu_button(btn, "Store", true, ctx.action_mouse) {
                 ctx.actions.push(OutfitAction::ToStorage(creature.id));
             }
         } else {
             let fits = species.size.slot_cost(&ctx.data.balance) <= ctx.slots_free;
-            if menu_button(btn, "Take", fits, ctx.mouse) {
+            if menu_button(btn, "Take", fits, ctx.action_mouse) {
                 ctx.actions.push(OutfitAction::ToParty(creature.id));
             }
         }
@@ -273,7 +332,7 @@ impl OutfitScreen {
         let mut interaction = MountInteraction { mouse, actions };
         let y = self.draw_mounts(data, session, creature, content, y, &mut interaction);
         self.draw_boosts(data, session, creature, content, y);
-        self.draw_rider_progress(session, content);
+        self.draw_rider_progress(content);
     }
 
     fn draw_summary(
@@ -382,7 +441,7 @@ impl OutfitScreen {
                 );
             }
             for (slot, class) in limb.mounts.iter().enumerate() {
-                let btn = Rect::new(x, y - 4.0, 122.0, 26.0);
+                let btn = Rect::new(x, y - 8.0, 122.0, 42.0);
                 let assigned = creature.assignment_at(&limb.id, slot);
                 let selected = self.selected_slot.as_deref_pair() == Some((limb.id.as_str(), slot));
                 let label = assigned
@@ -416,25 +475,20 @@ impl OutfitScreen {
                     TextStyle::new(12.0, dark::TEXT),
                 );
                 if hovered && is_mouse_button_released(MouseButton::Left) {
-                    if assigned.is_some() {
-                        interaction.actions.push(OutfitAction::Unequip {
-                            creature: creature.id,
-                            limb_id: limb.id.clone(),
-                            slot,
-                        });
-                    } else {
-                        interaction.actions.push(OutfitAction::SelectSlot {
-                            limb_id: limb.id.clone(),
-                            slot,
-                        });
-                    }
+                    // Selecting an occupied slot only inspects it. Removal is
+                    // an explicit action in the store panel, which protects a
+                    // loadout from an accidental touch.
+                    interaction.actions.push(OutfitAction::SelectSlot {
+                        limb_id: limb.id.clone(),
+                        slot,
+                    });
                 }
                 x += 130.0;
             }
-            y += 34.0;
+            y += 46.0;
         }
         draw_ui_text_ex(
-            "click an empty mount, then a part on the right to graft it",
+            "Tap a slot to inspect it; REMOVE or choose a replacement explicitly",
             content.x,
             y + 16.0,
             TextStyle::new(13.0, dark::TEXT_DIM).params(),
@@ -478,30 +532,20 @@ impl OutfitScreen {
         }
     }
 
-    fn draw_rider_progress(&self, session: &GameSession, content: Rect) {
-        let mut y = content.bottom() - 150.0;
+    fn draw_rider_progress(&self, content: Rect) {
+        let y = content.bottom() - 44.0;
         draw_ui_text_ex(
-            &format!("Rider {} — Gestarium marks", session.profile.rider.name),
+            "Rider marks live in Codex → Status",
             content.x,
             y,
             TextStyle::new(15.0, dark::TEXT_BRIGHT).params(),
         );
-        y += 20.0;
-        for upgrade in crate::model::rider::RiderUpgrade::ALL {
-            let earned = session.profile.rider.has(upgrade);
-            draw_ui_text_ex(
-                &format!(
-                    "{} {} — {}",
-                    if earned { "◆" } else { "◇" },
-                    upgrade.display_name(),
-                    upgrade.description()
-                ),
-                content.x,
-                y,
-                TextStyle::new(12.0, if earned { dark::TEXT } else { dark::TEXT_DIM }).params(),
-            );
-            y += 18.0;
-        }
+        draw_ui_text_ex(
+            "Keep this bench on the body: inspect mounts, choose replacements, or REMOVE explicitly.",
+            content.x,
+            y + 18.0,
+            TextStyle::new(12.0, dark::TEXT_DIM).params(),
+        );
     }
 
     /// The live war-body portrait — bare chassis, then bristling with grafts as
@@ -544,7 +588,7 @@ impl OutfitScreen {
     }
 
     fn draw_item_panel(
-        &self,
+        &mut self,
         data: &GameData,
         session: &GameSession,
         mouse: Vec2,
@@ -558,7 +602,7 @@ impl OutfitScreen {
             TextStyle::new(16.0, dark::TEXT),
         );
         let content = rect.inset(12.0);
-        let mut y = content.y + 40.0;
+        let mut view = Rect::new(content.x, content.y + 44.0, content.w, content.h - 44.0);
 
         let equipped = session.profile.equipped_item_ids();
         let slot_sel = self.selected_slot.as_ref();
@@ -569,23 +613,75 @@ impl OutfitScreen {
         // (`creature.md` §6). Used to flag good picks live.
         let creature_element = creature.map(|c| c.species(data).element);
 
+        if let (Some((limb_id, slot)), Some(creature)) = (slot_sel, creature) {
+            if let Some(assignment) = creature.assignment_at(limb_id, *slot) {
+                let name = session
+                    .profile
+                    .inventory
+                    .item(assignment.item_id)
+                    .and_then(|item| data.graftware.get(&item.def_id))
+                    .map(|def| def.name.as_str())
+                    .unwrap_or("mounted part");
+                draw_ui_text_ex(
+                    &format!("Selected: {} — inspect or replace below", name),
+                    content.x,
+                    content.y + 56.0,
+                    TextStyle::new(14.0, dark::TEXT_BRIGHT).params(),
+                );
+                if menu_button(
+                    Rect::new(content.right() - 116.0, content.y + 34.0, 108.0, 44.0),
+                    "REMOVE",
+                    true,
+                    mouse,
+                ) {
+                    actions.push(OutfitAction::Unequip {
+                        creature: creature.id,
+                        limb_id: limb_id.clone(),
+                        slot: *slot,
+                    });
+                }
+                view.y += 48.0;
+                view.h -= 48.0;
+            } else {
+                draw_ui_text_ex(
+                    "Empty slot selected — tap a compatible part to mount it",
+                    content.x,
+                    content.y + 56.0,
+                    TextStyle::new(13.0, dark::TEXT_DIM).params(),
+                );
+                view.y += 42.0;
+                view.h -= 42.0;
+            }
+        }
+
+        let available = session
+            .profile
+            .inventory
+            .items
+            .iter()
+            .filter(|item| !equipped.contains(&item.id))
+            .count();
+        let total_height = 10.0 + available as f32 * 50.0;
+        self.item_scroll.update_at(view, total_height, mouse);
+        let accepts_press = !self.item_scroll.absorbs_press();
+        let action_mouse = if accepts_press {
+            mouse
+        } else {
+            vec2(-10000.0, -10000.0)
+        };
+        let mut y = view.y + 10.0 - self.item_scroll.offset();
         for item in &session.profile.inventory.items {
             if equipped.contains(&item.id) {
                 continue;
-            }
-            if y > content.bottom() - 44.0 {
-                draw_ui_text_ex(
-                    "…",
-                    content.x,
-                    y,
-                    TextStyle::new(14.0, dark::TEXT_DIM).params(),
-                );
-                break;
             }
             let Some(def) = data.graftware.get(&item.def_id) else {
                 continue;
             };
             let row = Rect::new(content.x, y, content.w, 44.0);
+            if !is_fully_visible(row, view) {
+                y += 50.0;
+                continue;
+            }
             let hovered = row.contains_point(mouse);
             draw_surface(
                 row,
@@ -638,7 +734,7 @@ impl OutfitScreen {
 
             if item.is_usable() {
                 if let (Some((limb_id, slot)), Some(c)) = (slot_sel, creature) {
-                    if hovered && is_mouse_button_released(MouseButton::Left) {
+                    if accepts_press && hovered && is_mouse_button_released(MouseButton::Left) {
                         actions.push(OutfitAction::Equip {
                             creature: c.id,
                             limb_id: limb_id.clone(),
@@ -649,18 +745,19 @@ impl OutfitScreen {
                 }
             } else {
                 let cost = def.repair_cost();
-                let btn = Rect::new(row.right() - 118.0, row.y + 7.0, 110.0, 30.0);
+                let btn = Rect::new(row.right() - 118.0, row.y + 2.0, 110.0, 40.0);
                 if menu_button(
                     btn,
                     &format!("Repair {}", cost),
                     session.profile.inventory.scrip >= cost,
-                    mouse,
+                    action_mouse,
                 ) {
                     actions.push(OutfitAction::Repair(item.id));
                 }
             }
             y += 50.0;
         }
+        self.item_scroll.draw_scrollbar(view, total_height);
     }
 }
 

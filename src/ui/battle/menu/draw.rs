@@ -12,14 +12,7 @@ use macroquad_toolkit::ui::draw_ui_text_ex;
 impl BattleScreen {
     pub(in crate::ui::battle) fn draw_menu(&self, data: &GameData) {
         let (title, rows, cursor, hint) = self.menu_rows(data);
-        let panel_h =
-            66.0 + rows.len().max(1) as f32 * 26.0 + if hint.is_some() { 22.0 } else { 0.0 };
-        let rect = Rect::new(
-            24.0,
-            crate::ui::LOGICAL_HEIGHT - panel_h - 24.0,
-            430.0,
-            panel_h,
-        );
+        let rect = self.menu_rect(rows.len(), hint.is_some());
         draw_surface(
             rect,
             &SurfaceStyle::new(Color::new(0.05, 0.07, 0.09, 0.96))
@@ -28,10 +21,11 @@ impl BattleScreen {
         draw_ui_text_ex(
             &title,
             rect.x + 16.0,
-            rect.y + 28.0,
+            rect.y + 30.0,
             TextStyle::new(18.0, Color::new(0.85, 0.92, 0.98, 1.0)).params(),
         );
-        let mut y = rect.y + 56.0;
+        let mut y = rect.y + 54.0;
+        let range = self.visible_row_range(rows.len());
         if rows.is_empty() {
             draw_ui_text_ex(
                 "— nothing available —",
@@ -40,14 +34,15 @@ impl BattleScreen {
                 TextStyle::new(15.0, dark::TEXT_DIM).params(),
             );
         }
-        for (i, (label, enabled)) in rows.iter().enumerate() {
+        for i in range.clone() {
+            let (label, enabled) = &rows[i];
             let selected = i == cursor;
             if selected {
                 draw_rectangle(
                     rect.x + 8.0,
-                    y - 16.0,
+                    y - 18.0,
                     rect.w - 16.0,
-                    24.0,
+                    Self::MENU_ROW_HEIGHT - 2.0,
                     Color::new(0.2, 0.32, 0.42, 0.9),
                 );
             }
@@ -64,26 +59,43 @@ impl BattleScreen {
                 y,
                 TextStyle::new(16.0, color).params(),
             );
-            y += 26.0;
+            y += Self::MENU_ROW_HEIGHT;
+        }
+        if range.start > 0 {
+            draw_ui_text_ex(
+                "▲ more",
+                rect.right() - 78.0,
+                rect.y + 30.0,
+                TextStyle::new(12.0, dark::TEXT_DIM).params(),
+            );
+        }
+        if range.end < rows.len() {
+            draw_ui_text_ex(
+                "▼ more",
+                rect.right() - 78.0,
+                rect.bottom() - 60.0,
+                TextStyle::new(12.0, dark::TEXT_DIM).params(),
+            );
         }
         if let Some(hint) = hint {
             draw_ui_text_ex(
                 &hint,
                 rect.x + 16.0,
-                y + 4.0,
-                TextStyle::new(13.0, dark::TEXT_DIM).params(),
+                rect.bottom() - 68.0,
+                TextStyle::new(12.0, dark::TEXT_DIM).params(),
             );
         }
         let mouse = logical_mouse_position();
-        menu_button(Rect::new(470.0, 570.0, 86.0, 34.0), "UP", true, mouse);
-        menu_button(Rect::new(566.0, 570.0, 86.0, 34.0), "DOWN", true, mouse);
-        menu_button(
-            Rect::new(662.0, 570.0, 86.0, 34.0),
-            "BACK",
-            !self.menu.forced_hop,
-            mouse,
-        );
-        menu_button(Rect::new(758.0, 570.0, 108.0, 34.0), "SELECT", true, mouse);
+        let footer = Self::menu_footer_rects(rect);
+        menu_button(footer[0], "UP", true, mouse);
+        menu_button(footer[1], "DOWN", true, mouse);
+        menu_button(footer[2], "BACK", !self.menu.forced_hop, mouse);
+        menu_button(footer[3], "SELECT", true, mouse);
+        if self.menu.screen == Screen::Target {
+            let [previous, next] = Self::target_switch_rects(rect);
+            menu_button(previous, "PREV", true, mouse);
+            menu_button(next, "NEXT", true, mouse);
+        }
     }
 
     /// (title, [(row label, enabled)], cursor index, optional hint) for the
@@ -102,13 +114,13 @@ impl BattleScreen {
                 let rows = self
                     .root_commands(data)
                     .into_iter()
-                    .map(|c| (c.label().to_owned(), true))
+                    .map(|c| self.root_row(data, c))
                     .collect();
                 (
                     format!("{} — orders", name),
                     rows,
                     self.menu.cursor,
-                    Some(data.config.controls.battle_menu.clone()),
+                    Some("Tap a row to choose · tap SELECT to commit · BACK returns".to_owned()),
                 )
             }
             Screen::Weapon => {
@@ -121,7 +133,7 @@ impl BattleScreen {
                     "Attack with…".to_owned(),
                     rows,
                     self.menu.cursor,
-                    Some("[Up/Dn] choose · [Enter] aim · [Esc] back".to_owned()),
+                    Some("Tap a row, then SELECT to aim · BACK returns".to_owned()),
                 )
             }
             Screen::Target => {
@@ -140,10 +152,7 @@ impl BattleScreen {
                     format!("Strike {} —", tname),
                     rows,
                     self.menu.part_cursor,
-                    Some(
-                        "[<-/->] switch foe · [Up/Dn] pick spot · [Enter] fire · [Esc] back"
-                            .to_owned(),
-                    ),
+                    Some("PREV/NEXT enemy · tap a part, then SELECT · BACK returns".to_owned()),
                 )
             }
             Screen::Utility => {
@@ -152,13 +161,8 @@ impl BattleScreen {
                     .into_iter()
                     .map(|m| {
                         let u = &self.battle.units[self.battle.ridden_unit().unwrap_or(0)];
-                        let ready = u.mounts[m].cooldown <= 0.0;
                         let name = self.graft_name(data, &u.mounts[m].def_id).to_owned();
-                        let status = if ready {
-                            "ready".to_owned()
-                        } else {
-                            format!("{:.1}s", u.mounts[m].cooldown)
-                        };
+                        let (ready, status) = self.utility_status(data, m);
                         (format!("{} — {}", name, status), ready)
                     })
                     .collect();
@@ -166,7 +170,7 @@ impl BattleScreen {
                     "Utility".to_owned(),
                     rows,
                     self.menu.cursor,
-                    Some("Enter use · Esc back".to_owned()),
+                    Some("Tap a row, then SELECT to use · BACK returns".to_owned()),
                 )
             }
             Screen::Item => {
@@ -178,7 +182,12 @@ impl BattleScreen {
                         .get(&def_id)
                         .map(|d| d.name.as_str())
                         .unwrap_or("?");
-                    rows.push((format!("{} ×{}  (potion)", name, count), ready));
+                    let status = if ready {
+                        "ready".to_owned()
+                    } else {
+                        format!("wait {:.1}s", self.battle.item_cooldown)
+                    };
+                    rows.push((format!("{} ×{}  (potion · {})", name, count, status), ready));
                 }
                 for (def_id, count) in self.battle.usable_ammo(data) {
                     let name = data
@@ -192,7 +201,7 @@ impl BattleScreen {
                     "Items".to_owned(),
                     rows,
                     self.menu.cursor,
-                    Some("Enter use · Esc back".to_owned()),
+                    Some("Tap a row, then SELECT to use · BACK returns".to_owned()),
                 )
             }
             Screen::Hop => {
@@ -212,9 +221,9 @@ impl BattleScreen {
                     })
                     .collect();
                 let hint = if self.menu.forced_hop {
-                    "Rider exposed — choose a mount · Enter ride"
+                    "Rider exposed — tap a mount, then SELECT to ride"
                 } else {
-                    "Enter ride · Esc back"
+                    "Tap a mount, then SELECT to ride · BACK returns"
                 };
                 (
                     "Ride which creature?".to_owned(),
@@ -240,40 +249,53 @@ impl BattleScreen {
                     "Standing orders".to_owned(),
                     rows,
                     self.menu.cursor,
-                    Some("Enter toggle · Esc back".to_owned()),
+                    Some("Tap a row, then SELECT to toggle · BACK returns".to_owned()),
                 )
             }
         }
     }
 
     fn weapon_row(&self, data: &GameData, weapon: WeaponRef) -> (String, bool) {
-        let ready = self.weapon_ready(data, weapon);
         let Some(id) = self.battle.ridden_unit() else {
             return ("—".to_owned(), false);
         };
         let u = &self.battle.units[id];
         match weapon {
             WeaponRef::Natural => {
-                let status = if u.natural_cooldown <= 0.0 {
-                    "ready".to_owned()
+                let ready = self.weapon_ready(data, weapon);
+                let status = if u.natural_cooldown > 0.0 {
+                    format!("cooldown {:.1}s", u.natural_cooldown)
+                } else if u.vigor < 2.0 {
+                    "need 2 vigor".to_owned()
                 } else {
-                    format!("{:.1}s", u.natural_cooldown)
+                    "ready".to_owned()
                 };
-                (format!("Natural strike — {}", status), ready)
+                (format!("Natural strike · cost 2 vigor — {}", status), ready)
             }
             WeaponRef::Mount(m) => {
+                let ready = self.weapon_ready(data, weapon);
                 let name = self.graft_name(data, &u.mounts[m].def_id).to_owned();
-                let dmg = data
-                    .graftware
-                    .get(&u.mounts[m].def_id)
-                    .map(|d| d.damage)
-                    .unwrap_or(0.0);
-                let status = if u.mounts[m].cooldown <= 0.0 {
-                    "ready".to_owned()
-                } else {
-                    format!("{:.1}s", u.mounts[m].cooldown)
+                let Some(def) = data.graftware.get(&u.mounts[m].def_id) else {
+                    return (format!("{} — missing definition", name), false);
                 };
-                (format!("{} ({:.0} dmg) — {}", name, dmg, status), ready)
+                let status = if !u.mounts[m].usable() {
+                    "graft damaged".to_owned()
+                } else if !u.limbs[u.mounts[m].limb_index].intact() {
+                    "limb lost".to_owned()
+                } else if u.mounts[m].cooldown > 0.0 {
+                    format!("cooldown {:.1}s", u.mounts[m].cooldown)
+                } else if u.vigor < def.vigor_cost {
+                    format!("need {:.0} vigor", def.vigor_cost)
+                } else {
+                    "ready".to_owned()
+                };
+                (
+                    format!(
+                        "{} · {:.0} dmg · cost {:.0} vigor — {}",
+                        name, def.damage, def.vigor_cost, status
+                    ),
+                    ready,
+                )
             }
         }
     }

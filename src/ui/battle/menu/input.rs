@@ -11,23 +11,27 @@ use macroquad_toolkit::ui::RectExt;
 
 impl BattleScreen {
     pub(in crate::ui::battle) fn handle_menu_input(&mut self, data: &GameData) {
-        let up = is_key_pressed(KeyCode::Up) || logical_mouse_released(Self::touch_up_rect());
-        let down = is_key_pressed(KeyCode::Down) || logical_mouse_released(Self::touch_down_rect());
+        let (_, rows, _, hint) = self.menu_rows(data);
+        let footer = Self::menu_footer_rects(self.menu_rect(rows.len(), hint.is_some()));
+        let up = is_key_pressed(KeyCode::Up) || logical_mouse_released(footer[0]);
+        let down = is_key_pressed(KeyCode::Down) || logical_mouse_released(footer[1]);
         let mut confirm = is_key_pressed(KeyCode::Enter)
             || is_key_pressed(KeyCode::KpEnter)
             || is_key_pressed(KeyCode::Z);
         let back = is_key_pressed(KeyCode::Escape)
             || is_key_pressed(KeyCode::Backspace)
-            || logical_mouse_released(Self::touch_back_rect());
+            || logical_mouse_released(footer[2]);
 
+        // A row tap selects; the visible SELECT control (or a keyboard
+        // confirm) commits it. This prevents pointer hover and accidental
+        // finger rests from spending a turn.
         if let Some(row) = self.touch_menu_row(data, logical_mouse_position()) {
             match self.menu.screen {
                 Screen::Target => self.menu.part_cursor = row,
                 _ => self.menu.cursor = row,
             }
-            confirm = true;
         }
-        confirm |= logical_mouse_released(Self::touch_select_rect());
+        confirm |= logical_mouse_released(self.touch_select_rect(data));
 
         match self.menu.screen {
             Screen::Root => self.input_root(data, up, down, confirm, back),
@@ -40,40 +44,24 @@ impl BattleScreen {
         }
     }
 
-    fn touch_up_rect() -> Rect {
-        Rect::new(470.0, 570.0, 86.0, 34.0)
-    }
-
-    fn touch_down_rect() -> Rect {
-        Rect::new(566.0, 570.0, 86.0, 34.0)
-    }
-
-    fn touch_back_rect() -> Rect {
-        Rect::new(662.0, 570.0, 86.0, 34.0)
-    }
-
-    fn touch_select_rect() -> Rect {
-        Rect::new(758.0, 570.0, 108.0, 34.0)
+    fn touch_select_rect(&self, data: &GameData) -> Rect {
+        let (_, rows, _, hint) = self.menu_rows(data);
+        let rect = self.menu_rect(rows.len(), hint.is_some());
+        Self::menu_footer_rects(rect)[3]
     }
 
     fn touch_menu_row(&self, data: &GameData, mouse: Vec2) -> Option<usize> {
         let (_, rows, _, hint) = self.menu_rows(data);
-        let panel_h =
-            66.0 + rows.len().max(1) as f32 * 26.0 + if hint.is_some() { 22.0 } else { 0.0 };
-        let rect = Rect::new(
-            24.0,
-            crate::ui::LOGICAL_HEIGHT - panel_h - 24.0,
-            430.0,
-            panel_h,
-        );
-        rows.iter().enumerate().find_map(|(i, _)| {
+        let rect = self.menu_rect(rows.len(), hint.is_some());
+        let range = self.visible_row_range(rows.len());
+        range.enumerate().find_map(|(visible, row_index)| {
             let row = Rect::new(
                 rect.x + 8.0,
-                rect.y + 40.0 + i as f32 * 26.0,
+                rect.y + 50.0 + visible as f32 * Self::MENU_ROW_HEIGHT,
                 rect.w - 16.0,
-                24.0,
+                Self::MENU_ROW_HEIGHT,
             );
-            row.contains_point(mouse).then_some(i)
+            (row.contains_point(mouse) && logical_mouse_released(row)).then_some(row_index)
         })
     }
 
@@ -93,6 +81,7 @@ impl BattleScreen {
     fn input_root(&mut self, data: &GameData, up: bool, down: bool, confirm: bool, back: bool) {
         let cmds = self.root_commands(data);
         Self::step_cursor(&mut self.menu.cursor, cmds.len(), up, down);
+        self.keep_cursor_visible(cmds.len());
         if back {
             // Esc on the root is "let it ride".
             self.menu.open = false;
@@ -108,10 +97,12 @@ impl BattleScreen {
             RootCmd::Attack => {
                 self.menu.screen = Screen::Weapon;
                 self.menu.cursor = 0;
+                self.menu.scroll = 0;
             }
             RootCmd::Utility => {
                 self.menu.screen = Screen::Utility;
                 self.menu.cursor = 0;
+                self.menu.scroll = 0;
             }
             RootCmd::Reinforce => {
                 if crate::game::battle::issue(&mut self.battle, data, PlayerCommand::Reinforce) {
@@ -135,14 +126,17 @@ impl BattleScreen {
             RootCmd::Item => {
                 self.menu.screen = Screen::Item;
                 self.menu.cursor = 0;
+                self.menu.scroll = 0;
             }
             RootCmd::Hop => {
                 self.menu.screen = Screen::Hop;
                 self.menu.cursor = 0;
+                self.menu.scroll = 0;
             }
             RootCmd::Stance => {
                 self.menu.screen = Screen::Stance;
                 self.menu.cursor = 0;
+                self.menu.scroll = 0;
             }
             RootCmd::Pass => {
                 self.menu.open = false;
@@ -153,6 +147,7 @@ impl BattleScreen {
     fn input_weapon(&mut self, data: &GameData, up: bool, down: bool, confirm: bool, back: bool) {
         let list = self.weapon_list(data);
         Self::step_cursor(&mut self.menu.cursor, list.len(), up, down);
+        self.keep_cursor_visible(list.len());
         if back {
             self.menu.screen = Screen::Root;
             return;
@@ -173,22 +168,29 @@ impl BattleScreen {
     }
 
     fn input_target(&mut self, data: &GameData, up: bool, down: bool, confirm: bool, back: bool) {
-        // Left/Right (or Tab) switch which enemy is in the crosshair.
-        if is_key_pressed(KeyCode::Left)
-            || is_key_pressed(KeyCode::Right)
+        let (_, rows, _, hint) = self.menu_rows(data);
+        let panel = self.menu_rect(rows.len(), hint.is_some());
+        let [previous, next] = Self::target_switch_rects(panel);
+        // Left/Right (or the visible PREV/NEXT controls) switch which enemy is
+        // in the crosshair. The touch action is release-triggered and returns
+        // before SELECT can fire in the same frame.
+        let previous_enemy = is_key_pressed(KeyCode::Left) || logical_mouse_released(previous);
+        let next_enemy = is_key_pressed(KeyCode::Right)
             || is_key_pressed(KeyCode::Tab)
-        {
+            || logical_mouse_released(next);
+        if previous_enemy || next_enemy {
             let enemies = self.battle.alive_on(Side::Enemy);
             if !enemies.is_empty() {
                 let cur = enemies.iter().position(|&e| e == self.target).unwrap_or(0);
-                let next = if is_key_pressed(KeyCode::Left) {
+                let next_index = if previous_enemy {
                     (cur + enemies.len() - 1) % enemies.len()
                 } else {
                     (cur + 1) % enemies.len()
                 };
-                self.target = enemies[next];
+                self.target = enemies[next_index];
                 self.menu.part_cursor = 0;
             }
+            return;
         }
         let parts = self.part_list();
         Self::step_cursor(&mut self.menu.part_cursor, parts.len(), up, down);
@@ -223,6 +225,7 @@ impl BattleScreen {
     fn input_utility(&mut self, data: &GameData, up: bool, down: bool, confirm: bool, back: bool) {
         let list = self.utility_list(data);
         Self::step_cursor(&mut self.menu.cursor, list.len(), up, down);
+        self.keep_cursor_visible(list.len());
         if back {
             self.menu.screen = Screen::Root;
             return;
@@ -245,6 +248,7 @@ impl BattleScreen {
         let ammo = self.battle.usable_ammo(data);
         let len = potions.len() + ammo.len();
         Self::step_cursor(&mut self.menu.cursor, len.max(1), up, down);
+        self.keep_cursor_visible(len);
         if back {
             self.menu.screen = Screen::Root;
             return;
@@ -268,6 +272,7 @@ impl BattleScreen {
     fn input_hop(&mut self, data: &GameData, up: bool, down: bool, confirm: bool, back: bool) {
         let list = self.hop_targets();
         Self::step_cursor(&mut self.menu.cursor, list.len(), up, down);
+        self.keep_cursor_visible(list.len());
         if back && !self.menu.forced_hop {
             self.menu.screen = Screen::Root;
             return;
@@ -287,6 +292,7 @@ impl BattleScreen {
     fn input_stance(&mut self, data: &GameData, up: bool, down: bool, confirm: bool, back: bool) {
         let allies = self.battle.alive_on(Side::Player);
         Self::step_cursor(&mut self.menu.cursor, allies.len(), up, down);
+        self.keep_cursor_visible(allies.len());
         if back {
             self.menu.screen = Screen::Root;
             return;

@@ -24,7 +24,7 @@ pub enum CodexTab {
 }
 
 impl CodexTab {
-    pub const ALL: [CodexTab; 8] = [
+    pub const ALL: [CodexTab; 7] = [
         CodexTab::Status,
         CodexTab::Corelings,
         CodexTab::Party,
@@ -32,7 +32,6 @@ impl CodexTab {
         CodexTab::Equipment,
         CodexTab::Quests,
         CodexTab::Journal,
-        CodexTab::System,
     ];
 
     fn label(self) -> &'static str {
@@ -60,6 +59,8 @@ pub enum CodexAction {
     ToStorage(u64),
     /// Open the grafting bench (settlement only).
     OpenBench,
+    /// Open the collection bestiary and return to this Codex.
+    OpenBestiary,
     /// Spend a field-repair kit on the first damaged graft.
     FieldRepair,
     /// Write the current run to its save slot.
@@ -76,6 +77,7 @@ pub struct CodexScreen {
     pub selected: Option<u64>,
     /// Set when opened from a settlement, so closing returns there.
     pub return_settlement: Option<String>,
+    scroll: ScrollArea,
 }
 
 impl CodexScreen {
@@ -84,10 +86,16 @@ impl CodexScreen {
             tab: CodexTab::Status,
             selected: session.profile.roster.party.first().copied(),
             return_settlement,
+            scroll: ScrollArea::new(),
         }
     }
 
-    pub fn draw(&self, data: &GameData, session: &GameSession, ui: &VirtualUi) -> Vec<CodexAction> {
+    pub fn draw(
+        &mut self,
+        data: &GameData,
+        session: &GameSession,
+        ui: &VirtualUi,
+    ) -> Vec<CodexAction> {
         let mut actions = Vec::new();
         let mouse = ui.mouse_position();
         clear_background(Color::new(0.05, 0.055, 0.07, 1.0));
@@ -104,7 +112,6 @@ impl CodexScreen {
             KeyCode::Key5,
             KeyCode::Key6,
             KeyCode::Key7,
-            KeyCode::Key8,
         ]
         .into_iter()
         .enumerate()
@@ -124,23 +131,84 @@ impl CodexScreen {
             &SurfaceStyle::new(Color::new(0.08, 0.085, 0.11, 0.98))
                 .with_border(1.0, Color::new(0.35, 0.4, 0.5, 0.6)),
         );
-        let content = body.inset(22.0);
+        let view = body.inset(22.0);
+        let total_height = self.content_height(data, session, view.h);
+        self.scroll.update_at(view, total_height, mouse);
+        let content = Rect::new(
+            view.x,
+            view.y + 12.0 - self.scroll.offset(),
+            view.w,
+            view.h - 12.0,
+        );
+        let content_mouse = if self.scroll.absorbs_press() {
+            vec2(-10000.0, -10000.0)
+        } else {
+            mouse
+        };
         let at_settlement = self.return_settlement.is_some();
         match self.tab {
             CodexTab::Status => tabs::status(data, session, content),
             CodexTab::Corelings => {
-                tabs::corelings(self, data, session, content, mouse, &mut actions)
+                tabs::corelings(self, data, session, content, content_mouse, &mut actions)
             }
-            CodexTab::Party => tabs::party(data, session, content, mouse, &mut actions),
-            CodexTab::Items => tabs::items(data, session, content, mouse, &mut actions),
-            CodexTab::Equipment => {
-                tabs::equipment(data, session, content, at_settlement, mouse, &mut actions)
-            }
+            CodexTab::Party => tabs::party(data, session, content, content_mouse, &mut actions),
+            CodexTab::Items => tabs::items(data, session, content, content_mouse, &mut actions),
+            CodexTab::Equipment => tabs::equipment(
+                data,
+                session,
+                content,
+                at_settlement,
+                content_mouse,
+                &mut actions,
+            ),
             CodexTab::Quests => tabs::quests(data, session, content),
             CodexTab::Journal => tabs::journal(data, session, content),
-            CodexTab::System => tabs::system(session, content, mouse, &mut actions),
+            CodexTab::System => tabs::system(session, content, content_mouse, &mut actions),
         }
+        // Macroquad's immediate renderer has no scissor rectangle. Paint the
+        // body margins back over scrolled content, then keep a visible drag
+        // handle at the edge of the collection/history viewport.
+        let body_fill = Color::new(0.08, 0.085, 0.11, 0.98);
+        draw_rectangle(body.x, body.y, body.w, view.y - body.y, body_fill);
+        draw_rectangle(
+            body.x,
+            view.bottom(),
+            body.w,
+            body.bottom() - view.bottom(),
+            body_fill,
+        );
+        self.scroll.draw_scrollbar(view, total_height);
         actions
+    }
+
+    fn content_height(&self, _data: &GameData, session: &GameSession, view_height: f32) -> f32 {
+        let height = match self.tab {
+            CodexTab::Status => 560.0 + session.profile.rider.duel_ranks.len() as f32 * 18.0,
+            CodexTab::Corelings => 220.0 + session.profile.roster.creatures.len() as f32 * 44.0,
+            CodexTab::Party => {
+                100.0
+                    + session.profile.roster.party.len() as f32 * 52.0
+                    + session.profile.roster.stored().count() as f32 * 46.0
+            }
+            CodexTab::Items => 160.0 + session.profile.inventory.consumables.len() as f32 * 44.0,
+            CodexTab::Equipment => {
+                120.0
+                    + session
+                        .profile
+                        .roster
+                        .party_members()
+                        .map(|creature| creature.loadout.len() as f32 * 18.0 + 36.0)
+                        .sum::<f32>()
+            }
+            CodexTab::Quests => {
+                140.0
+                    + (session.quests.active.len() + session.quests.ready.len()) as f32 * 42.0
+                    + session.quests.done.len() as f32 * 22.0
+            }
+            CodexTab::Journal => 100.0 + session.journal.len() as f32 * 22.0,
+            CodexTab::System => 260.0,
+        };
+        height.max(view_height)
     }
 
     fn draw_tab_bar(&self, mouse: Vec2, actions: &mut Vec<CodexAction>, control_hint: &str) {
@@ -157,16 +225,16 @@ impl CodexScreen {
             TextStyle::new(15.0, dark::TEXT_DIM).params(),
         );
         if menu_button(
-            Rect::new(LOGICAL_WIDTH - 188.0, 18.0, 160.0, 36.0),
+            Rect::new(LOGICAL_WIDTH - 188.0, 14.0, 160.0, 44.0),
             "CLOSE CODEX",
             true,
             mouse,
         ) {
             actions.push(CodexAction::Close);
         }
-        let bw = 144.0;
+        let bw = 132.0;
         for (i, tab) in CodexTab::ALL.into_iter().enumerate() {
-            let rect = Rect::new(28.0 + i as f32 * (bw + 8.0), 76.0, bw, 40.0);
+            let rect = Rect::new(28.0 + i as f32 * (bw + 8.0), 76.0, bw, 44.0);
             if tab == self.tab {
                 // Highlight the active tab with an accent bar under it.
                 draw_rectangle(
@@ -180,6 +248,14 @@ impl CodexScreen {
             if menu_button(rect, tab.label(), true, mouse) {
                 actions.push(CodexAction::Show(tab));
             }
+        }
+        let bestiary = Rect::new(LOGICAL_WIDTH - 270.0, 76.0, 120.0, 44.0);
+        if menu_button(bestiary, "BESTIARY", true, mouse) {
+            actions.push(CodexAction::OpenBestiary);
+        }
+        let utility = Rect::new(LOGICAL_WIDTH - 140.0, 76.0, 112.0, 44.0);
+        if menu_button(utility, "RUN & SAVE", true, mouse) {
+            actions.push(CodexAction::Show(CodexTab::System));
         }
     }
 }

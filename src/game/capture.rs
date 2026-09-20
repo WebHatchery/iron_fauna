@@ -23,6 +23,12 @@ impl Game {
                 self.return_to = ReturnTo::Overworld;
                 self.mode = Mode::Overworld(Box::new(OverworldScreen::new(&self.session)));
             }
+            "overworld_help" => {
+                self.return_to = ReturnTo::Overworld;
+                let mut screen = OverworldScreen::new(&self.session);
+                screen.force_help_capture();
+                self.mode = Mode::Overworld(Box::new(screen));
+            }
             "fernhollow_quest" => {
                 // Accept the town bounty so the quest tracker is visible.
                 let _ =
@@ -42,11 +48,25 @@ impl Game {
                     screen.force_aim_capture(&self.data);
                 }
             }
+            "battle_help" => {
+                self.return_to = ReturnTo::Menu;
+                self.start_dev_battle();
+                if let Mode::Battle(screen) = &mut self.mode {
+                    screen.force_help_capture();
+                }
+            }
             "battle_items" => {
                 self.return_to = ReturnTo::Menu;
                 self.start_dev_battle();
                 if let Mode::Battle(screen) = &mut self.mode {
                     screen.force_item_capture();
+                }
+            }
+            "battle_menu" => {
+                self.return_to = ReturnTo::Menu;
+                self.start_dev_battle();
+                if let Mode::Battle(screen) = &mut self.mode {
+                    screen.force_root_capture();
                 }
             }
             "battle_juice" => {
@@ -60,6 +80,7 @@ impl Game {
                 self.mode = Mode::Outfit(OutfitScreen {
                     selected: self.session.profile.roster.party.first().copied(),
                     selected_slot: None,
+                    ..Default::default()
                 });
             }
             "outfit_bare" => {
@@ -71,11 +92,39 @@ impl Game {
                 self.mode = Mode::Outfit(OutfitScreen {
                     selected: self.session.profile.roster.party.first().copied(),
                     selected_slot: None,
+                    ..Default::default()
                 });
+            }
+            "outfit_selected" => {
+                self.mode = Mode::Outfit(OutfitScreen {
+                    selected: self.session.profile.roster.party.first().copied(),
+                    selected_slot: Some(("foreleg_l".to_owned(), 0)),
+                    ..Default::default()
+                });
+            }
+            "outfit_help" => {
+                let mut screen = OutfitScreen {
+                    selected: self.session.profile.roster.party.first().copied(),
+                    ..Default::default()
+                };
+                screen.force_help_capture();
+                self.mode = Mode::Outfit(screen);
             }
             "settlement" => {
                 let mut screen = SettlementScreen::new("fernhollow");
                 screen.view = SettlementView::Ring;
+                self.mode = Mode::Settlement(screen);
+            }
+            "settlement_shop" => {
+                let mut screen = SettlementScreen::new("fernhollow");
+                screen.view = SettlementView::Shop;
+                self.mode = Mode::Settlement(screen);
+            }
+            "settlement_stake" => {
+                let mut screen = SettlementScreen::new("fernhollow");
+                screen.view = SettlementView::StakePick {
+                    duelist: "bruk".to_owned(),
+                };
                 self.mode = Mode::Settlement(screen);
             }
             "factory" => {
@@ -127,7 +176,7 @@ impl Game {
                         .profile
                         .spawn_creature(&self.data, sp, CreatureOrigin::Wild);
                 }
-                self.mode = Mode::Bestiary(BestiaryScreen);
+                self.mode = Mode::Bestiary(BestiaryScreen::new(false));
             }
             "ledger" => {
                 let verdicts = [

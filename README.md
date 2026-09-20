@@ -53,18 +53,45 @@ to face the keeper you made possible.
 
 ## Controls
 
-**Overworld / settlements:** tap the visible `MOVE` arrows to travel, `INTERACT`
-to talk or enter a door, `MENU` to return, and `CODEX` to open the ledger. The
-keyboard shortcuts are `WASD` / arrows, `Space` / `Enter`, `Esc`, and `Tab`.
+**Overworld / settlements:** tap the visible `UP` / `LEFT` / `DOWN` / `RIGHT`
+controls to travel, `INTERACT` to talk or enter a door, `MENU` to return, and
+`CODEX` to open the run overview. `HELP` reopens the movement and interaction
+guide. The keyboard shortcuts are `WASD` / arrows, `Space` / `Enter`, `Esc`, and
+`Tab`.
 Dialogue has a visible `CONTINUE` button and also accepts `Space` / `Enter`.
 
 **Battle:** tap `COMMANDS` to open the order panel, tap a row or use `UP` /
 `DOWN`, then tap `SELECT`; `BACK` returns to the previous panel. The target
-panel shows every enemy part and supports tapping a part or switching foes with
-the left/right keys. Forced rider hops use the same visible order panel. Tap
+panel shows every enemy part and supports tapping a part, `PREV`, or `NEXT` to
+switch foes. Forced rider hops use the same visible order panel. Tap
 `PAUSE` / `RESUME`, and tap `CONTINUE` after the outcome. Keyboard shortcuts are
 `Enter` / `Space` to open or confirm, arrows to navigate, `Tab` or left/right
 to switch targets, `Esc` / `Backspace` to go back, and `P` to pause.
+
+## Screen composition and viewport contract
+
+The game uses a 1280×720 logical canvas with letterboxed scaling. The declared
+minimum supported canvas is 960×540; below that size the game pauses play and
+shows an enlarge-window message so text and touch targets do not become
+unusable. Embedded portrait hosts should provide a landscape canvas at or above
+the minimum. Critical visible controls are at least 44 logical pixels high, and
+the pointer mapper uses the same letterboxed viewport as rendering.
+
+Each phase keeps one decision in front of the player:
+
+| Screen | Current decision and focus | Primary action and supporting facts | Deferred information and input |
+| --- | --- | --- | --- |
+| Exploration | Find the next door, threat, or conversation around the rider | Move and `INTERACT`, with the quest/location line nearby | Codex and run utilities; visible arrows and `INTERACT`/`CONTINUE` work by touch |
+| Battle | Strip the selected enemy and protect the ridden core | Choose a command, weapon, part, or hop in the right-hand order panel | Recent event history stays quiet at the lower left; `PREV`/`NEXT` exposes every enemy |
+| Bench | Decide which selected creature and mount should carry a part | Select a slot, inspect cost/strain, then equip, `REMOVE`, replace, or repair | Full rider progression lives in Codex; roster and stores are secondary collections |
+| Settlement | Choose a useful facility or a safe wager | Open the bench, buy/sell, challenge, or fund the watch beside its cost and warning | Long inventories use bounded views; menu/Codex remain separate navigation |
+| Codex | Inspect the run, party, quests, equipment, or collection | Tap a gameplay tab or open `BESTIARY`; `RUN & SAVE` is a quiet utility route | Detailed chassis and journal entries are revealed by selection or scrolling |
+| Verdict | Choose what the factory becomes | `PURGE`, `RESEED`, and `BIND` have equal treatment with their consequences beside them | World ledger appears after the final verdict; back/return remains visible |
+| Menu | Start or resume the run | `Continue`/`New Game` are the main choices, with load/settings/exit grouped below | Development battle is debug/capture-only and hidden from release builds |
+
+Normal and minimum-size reviews cover 1280×720 and 960×540 actual canvases;
+640×360 and 390×844 are below the support contract and are checked for the
+recoverable size message. Visual evidence is stored in `docs/verification/`.
 
 ## Run / test
 
@@ -84,10 +111,21 @@ Headless scene capture for visual verification (no interactive input required):
 .\scripts\capture_ui.ps1 -Scenes <scene1,scene2>
 ```
 
-Scenes: `overworld`, `fernhollow_quest`, `battle`, `battle_aim`, `battle_juice`,
-`outfit`, `outfit_bare`, `settlement`, `factory`, `verdict`, `bestiary`, `ledger`,
-`endgame`. Wired through the `IRON_FAUNA_CAPTURE_*` env vars from
+Scenes: `overworld`, `overworld_help`, `fernhollow_quest`, `battle`, `battle_menu`,
+`battle_aim`, `battle_help`, `battle_items`, `battle_juice`, `outfit`,
+`outfit_bare`, `outfit_selected`, `outfit_help`, `settlement`, `settlement_shop`,
+`settlement_stake`, `factory`, `verdict`, `bestiary`, `ledger`, `endgame`. Wired
+through the `IRON_FAUNA_CAPTURE_*` env vars from
 `macroquad_toolkit::capture`; captures land in `docs/verification/`.
+
+The 2026-09-20 visual pass used the current debug source through the capture
+harness at 1280×720 and 960×540, plus 640×360 and 390×844 warning captures.
+Normal and minimum screens were inspected for composition, dense shop/stake
+states, selected bench removal, battle targeting/items/root commands, help
+overlays, Codex navigation, collection silhouettes, verdict choices, and the
+ending ledger. Native/browser touch execution remains to be repeated on a live
+surface; the current evidence proves rendered geometry and code-level release
+handling, not a physical finger trace.
 
 ## Design documents
 

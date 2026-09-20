@@ -24,11 +24,12 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 use menu::{MenuState, Screen};
 
-const GROUND_Y: f32 = 470.0;
-const LOG_LINES: usize = 6;
-const PAUSE_BUTTON: Rect = Rect::new(1090.0, 24.0, 150.0, 36.0);
-const COMMAND_BUTTON: Rect = Rect::new(1090.0, 66.0, 150.0, 36.0);
-const OUTCOME_BUTTON: Rect = Rect::new(1000.0, 570.0, 220.0, 44.0);
+const GROUND_Y: f32 = 520.0;
+const LOG_LINES: usize = 3;
+const PAUSE_BUTTON: Rect = Rect::new(1162.0, 18.0, 98.0, 42.0);
+const HELP_BUTTON: Rect = Rect::new(1040.0, 18.0, 96.0, 42.0);
+const COMMAND_BUTTON: Rect = Rect::new(1040.0, 650.0, 220.0, 46.0);
+const OUTCOME_BUTTON: Rect = Rect::new(1000.0, 650.0, 220.0, 46.0);
 
 pub enum BattleScreenResult {
     Continue,
@@ -47,6 +48,7 @@ pub struct BattleScreen {
     /// Rising, fading combat text spawned from battle events.
     floats: Vec<FloatText>,
     outcome_shown: bool,
+    help_open: bool,
 }
 
 /// One piece of floating combat text (damage, "MISS", "SEVERED!", …).
@@ -71,6 +73,7 @@ impl BattleScreen {
             log: vec!["The shells close in.".to_owned()],
             floats: Vec::new(),
             outcome_shown: false,
+            help_open: false,
         }
     }
 
@@ -98,6 +101,19 @@ impl BattleScreen {
         self.manual_pause = true;
     }
 
+    /// Capture hook for the root command list and its readiness explanations.
+    pub fn force_root_capture(&mut self) {
+        self.ensure_valid_target();
+        self.open_root();
+        self.manual_pause = true;
+    }
+
+    /// Capture hook for the persistent, reopenable control guide.
+    pub fn force_help_capture(&mut self) {
+        self.help_open = true;
+        self.manual_pause = true;
+    }
+
     fn paused(&self) -> bool {
         self.manual_pause || self.menu.open
     }
@@ -105,6 +121,17 @@ impl BattleScreen {
     pub fn update(&mut self, data: &GameData, audio: &Audio, dt: f32) -> BattleScreenResult {
         if self.battle.over() {
             return self.update_outcome();
+        }
+
+        if self.help_open {
+            if is_key_pressed(KeyCode::Escape) || logical_mouse_released(HELP_BUTTON) {
+                self.help_open = false;
+            }
+            return BattleScreenResult::Continue;
+        }
+        if logical_mouse_released(HELP_BUTTON) {
+            self.help_open = true;
+            return BattleScreenResult::Continue;
         }
 
         if is_key_pressed(KeyCode::P) || logical_mouse_released(PAUSE_BUTTON) {
@@ -293,10 +320,14 @@ impl BattleScreen {
         } else if self.manual_pause {
             self.draw_pause_banner();
         }
+        if self.help_open {
+            self.draw_help();
+        }
     }
 
     fn draw_touch_controls(&self) {
         let mouse = logical_mouse_position();
+        menu_button(HELP_BUTTON, "HELP", true, mouse);
         menu_button(
             PAUSE_BUTTON,
             if self.manual_pause { "RESUME" } else { "PAUSE" },
@@ -309,6 +340,61 @@ impl BattleScreen {
         if self.battle.over() {
             menu_button(OUTCOME_BUTTON, "CONTINUE", true, mouse);
         }
+    }
+
+    fn draw_help(&self) {
+        let rect = Rect::new(300.0, 138.0, 680.0, 430.0);
+        draw_surface(
+            rect,
+            &SurfaceStyle::new(Color::new(0.06, 0.07, 0.09, 0.98))
+                .with_border(1.5, Color::new(0.55, 0.62, 0.72, 0.9)),
+        );
+        draw_ui_text_ex(
+            "BATTLE HELP",
+            rect.x + 28.0,
+            rect.y + 44.0,
+            TextStyle::new(28.0, dark::TEXT_BRIGHT).params(),
+        );
+        let lines = [
+            (
+                "COMMANDS",
+                "Open the command panel when your ridden core can act.",
+            ),
+            (
+                "SELECT",
+                "Tap a row to highlight it, then tap SELECT to commit.",
+            ),
+            (
+                "TARGET",
+                "Use PREV / NEXT to switch enemies, then choose a part.",
+            ),
+            (
+                "PAUSE",
+                "Pause freezes the fight; RESUME returns to the same decision.",
+            ),
+        ];
+        let mut y = rect.y + 96.0;
+        for (label, body) in lines {
+            draw_ui_text_ex(
+                label,
+                rect.x + 30.0,
+                y,
+                TextStyle::new(16.0, Color::new(0.75, 0.85, 0.55, 1.0)).params(),
+            );
+            draw_ui_text_ex(
+                body,
+                rect.x + 160.0,
+                y,
+                TextStyle::new(15.0, dark::TEXT).params(),
+            );
+            y += 50.0;
+        }
+        draw_ui_text_ex(
+            "Tap HELP again or press Esc to close",
+            rect.x + 30.0,
+            rect.bottom() - 24.0,
+            TextStyle::new(14.0, dark::TEXT_DIM).params(),
+        );
     }
 
     fn draw_floats(&self) {
@@ -352,11 +438,11 @@ impl BattleScreen {
         let idx = peers.iter().position(|&p| p == id).unwrap_or(0);
         let n = peers.len().max(1);
         let (base_x, stagger) = match side {
-            Side::Player => (300.0, 1.0),
-            Side::Enemy => (980.0, -1.0),
+            Side::Player => (260.0, 1.0),
+            Side::Enemy => (610.0, -1.0),
         };
-        let x = base_x + (idx % 2) as f32 * 56.0 * stagger;
-        let (top, bottom) = (180.0, 400.0);
+        let x = base_x + (idx % 2) as f32 * 82.0 * stagger;
+        let (top, bottom) = (180.0, 450.0);
         let y = if n <= 1 {
             (top + bottom) * 0.5
         } else {
@@ -392,10 +478,10 @@ impl BattleScreen {
 
     fn size_radius(&self, data: &GameData, id: UnitId) -> f32 {
         match self.battle.units[id].species(data).size {
-            SizeClass::Small => 20.0,
-            SizeClass::Medium => 30.0,
-            SizeClass::Large => 42.0,
-            SizeClass::Huge => 54.0,
+            SizeClass::Small => 30.0,
+            SizeClass::Medium => 44.0,
+            SizeClass::Large => 60.0,
+            SizeClass::Huge => 76.0,
         }
     }
 

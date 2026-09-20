@@ -6,6 +6,7 @@ use super::{Game, Mode, ReturnTo};
 use crate::audio::Sfx;
 use crate::model::worldstate::Verdict;
 use crate::state::GameSession;
+use crate::ui::bestiary::BestiaryScreen;
 use crate::ui::codex::{CodexAction, CodexScreen};
 use crate::ui::ledger::LedgerScreen;
 use crate::ui::outfit::{OutfitAction, OutfitScreen};
@@ -135,6 +136,7 @@ impl Game {
                 self.mode = Mode::Outfit(OutfitScreen {
                     selected: self.session.profile.roster.party.first().copied(),
                     selected_slot: None,
+                    ..Default::default()
                 });
             }
             SettlementAction::OpenCodex => {
@@ -261,8 +263,12 @@ impl Game {
                     self.mode = Mode::Outfit(OutfitScreen {
                         selected: self.session.profile.roster.party.first().copied(),
                         selected_slot: None,
+                        ..Default::default()
                     });
                 }
+            }
+            CodexAction::OpenBestiary => {
+                self.mode = Mode::Bestiary(BestiaryScreen::new(true));
             }
             CodexAction::FieldRepair => self.field_repair(),
             CodexAction::Save => self.save_game(),

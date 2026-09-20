@@ -24,16 +24,54 @@ use macroquad_toolkit::ui::{
 
 pub const LOGICAL_WIDTH: f32 = 1280.0;
 pub const LOGICAL_HEIGHT: f32 = 720.0;
+/// Native/browser canvases below this size cannot keep the game's text and
+/// touch controls readable at the fixed logical resolution.
+pub const MIN_CANVAS_WIDTH: f32 = 960.0;
+pub const MIN_CANVAS_HEIGHT: f32 = 540.0;
+pub const TOUCH_TARGET: f32 = 44.0;
 
 /// Convert the physical pointer position into the game's fixed logical canvas.
 /// Update code uses this outside a `VirtualUi` draw frame for touch controls.
 pub fn logical_mouse_position() -> Vec2 {
-    let (width, height) = (screen_width().max(1.0), screen_height().max(1.0));
-    let mouse = mouse_position();
-    vec2(
-        mouse.0 * LOGICAL_WIDTH / width,
-        mouse.1 * LOGICAL_HEIGHT / height,
-    )
+    VirtualUi::new(LOGICAL_WIDTH, LOGICAL_HEIGHT).mouse_position()
+}
+
+pub fn supported_viewport() -> bool {
+    screen_width() >= MIN_CANVAS_WIDTH && screen_height() >= MIN_CANVAS_HEIGHT
+}
+
+/// Draw a recoverable message before entering the fixed-resolution UI when a
+/// browser embeds the game below the declared minimum canvas size.
+pub fn draw_viewport_warning() {
+    set_default_camera();
+    clear_background(dark::BACKGROUND);
+    let width = screen_width();
+    let height = screen_height();
+    draw_rectangle(0.0, 0.0, width, height, Color::new(0.04, 0.05, 0.07, 1.0));
+    draw_text(
+        "IRON FAUNA",
+        24.0,
+        (height * 0.42).max(42.0),
+        32.0,
+        dark::TEXT_BRIGHT,
+    );
+    draw_text(
+        "Enlarge the game window to continue.",
+        24.0,
+        (height * 0.42 + 38.0).max(80.0),
+        18.0,
+        dark::TEXT,
+    );
+    draw_text(
+        format!(
+            "Minimum canvas: {} × {}",
+            MIN_CANVAS_WIDTH as i32, MIN_CANVAS_HEIGHT as i32
+        ),
+        24.0,
+        (height * 0.42 + 68.0).max(112.0),
+        15.0,
+        dark::TEXT_DIM,
+    );
 }
 
 pub fn logical_mouse_down(rect: Rect) -> bool {
@@ -96,11 +134,11 @@ pub fn draw_main_menu(ctx: &MenuContext<'_>) -> Vec<UiAction> {
     );
 
     let stats = format!(
-        "{} species catalogued   ·   {} graftware patterns   ·   party {}/{} slots",
-        ctx.data.species.len(),
-        ctx.data.graftware.len(),
+        "party {}/{} slots   ·   scrip {}   ·   {} battles",
         ctx.session.profile.roster.slots_used(ctx.data),
         ctx.data.balance.party_slot_budget,
+        ctx.session.profile.inventory.scrip,
+        ctx.session.battles_fought,
     );
     draw_ui_text_ex(
         &stats,
@@ -109,14 +147,18 @@ pub fn draw_main_menu(ctx: &MenuContext<'_>) -> Vec<UiAction> {
         TextStyle::new(16.0, dark::TEXT_DIM).params(),
     );
 
-    let buttons: [(&str, UiAction, bool); 6] = [
-        ("Continue", UiAction::EnterWorld, true),
+    let mut buttons = vec![
+        ("Continue", UiAction::EnterWorld, ctx.save_exists),
         ("New Game", UiAction::NewGame, true),
         ("Load", UiAction::Load, ctx.save_exists),
         ("Settings", UiAction::OpenSettings, true),
         ("Exit Game", UiAction::ExitGame, true),
-        ("Dev Battle", UiAction::StartDevBattle, true),
     ];
+    // Capture-only tooling must not look like a progression option in a
+    // published build. The harness still reaches it directly by scene name.
+    if cfg!(debug_assertions) {
+        buttons.push(("Dev Battle", UiAction::StartDevBattle, true));
+    }
 
     // A skinned panel frames the button column when the sprite skin is loaded.
     if skin::available() {

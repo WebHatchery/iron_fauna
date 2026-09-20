@@ -22,11 +22,10 @@ impl BattleScreen {
         };
         draw_ui_text_ex(
             &format!(
-                "{}   ·   {:.0}s   ·   pace: {}   ·   {}",
+                "{}   ·   {:.0}s   ·   pace: {}",
                 context,
                 self.battle.time,
-                self.pace.display_name(),
-                data.config.controls.battle
+                self.pace.display_name()
             ),
             18.0,
             26.0,
@@ -60,7 +59,8 @@ impl BattleScreen {
             );
         }
 
-        // Target readout.
+        // Target readout stays in the command-side column, beside the menu's
+        // target choice, so it never competes with the pause utility.
         if let Some(t) = self.battle.units.get(self.target) {
             if t.side == Side::Enemy {
                 let state = if t.core_exposed() {
@@ -70,8 +70,8 @@ impl BattleScreen {
                 };
                 draw_ui_text_ex(
                     &format!("target: {} — {}", t.spec_name, state),
-                    LOGICAL_WIDTH - 340.0,
-                    50.0,
+                    LOGICAL_WIDTH - 440.0,
+                    72.0,
                     TextStyle::new(16.0, Color::new(0.95, 0.75, 0.7, 1.0)).params(),
                 );
             }
@@ -99,31 +99,26 @@ impl BattleScreen {
 
     pub(super) fn draw_log(&self) {
         let start = self.log.len().saturating_sub(LOG_LINES);
-        let mut y = LOGICAL_HEIGHT - 24.0 * LOG_LINES as f32 - 16.0;
+        let mut y = LOGICAL_HEIGHT - 24.0 * LOG_LINES as f32 - 32.0;
+        draw_ui_text_ex(
+            "RECENT",
+            24.0,
+            y - 8.0,
+            TextStyle::new(12.0, dark::TEXT_DIM).params(),
+        );
         for line in &self.log[start..] {
-            draw_ui_text_ex(
-                line,
-                LOGICAL_WIDTH - 470.0,
-                y,
-                TextStyle::new(15.0, dark::TEXT_DIM).params(),
-            );
+            draw_ui_text_ex(line, 24.0, y, TextStyle::new(14.0, dark::TEXT_DIM).params());
             y += 24.0;
         }
     }
 
     pub(super) fn draw_pause_banner(&self) {
-        draw_rectangle(
-            0.0,
-            LOGICAL_HEIGHT * 0.5 - 26.0,
-            LOGICAL_WIDTH,
-            40.0,
-            Color::new(0.0, 0.0, 0.0, 0.55),
-        );
+        draw_rectangle(24.0, 104.0, 360.0, 42.0, Color::new(0.0, 0.0, 0.0, 0.55));
         draw_ui_text_ex(
             "PAUSED  —  touch RESUME or press P",
-            LOGICAL_WIDTH * 0.5 - 110.0,
-            LOGICAL_HEIGHT * 0.5,
-            TextStyle::new(20.0, Color::new(0.9, 0.9, 0.85, 1.0)).params(),
+            38.0,
+            132.0,
+            TextStyle::new(16.0, Color::new(0.9, 0.9, 0.85, 1.0)).params(),
         );
     }
 

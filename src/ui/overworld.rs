@@ -19,15 +19,17 @@ mod tiles;
 use tiles::draw_tile;
 
 const TILE: f32 = 40.0;
+const WORLD_VIEW: Rect = Rect::new(0.0, 78.0, 980.0, 520.0);
 
-const MOVE_UP: Rect = Rect::new(1050.0, 580.0, 48.0, 34.0);
-const MOVE_LEFT: Rect = Rect::new(996.0, 618.0, 48.0, 34.0);
-const MOVE_DOWN: Rect = Rect::new(1050.0, 618.0, 48.0, 34.0);
-const MOVE_RIGHT: Rect = Rect::new(1104.0, 618.0, 48.0, 34.0);
-const INTERACT: Rect = Rect::new(1164.0, 580.0, 96.0, 34.0);
-const OPEN_MENU: Rect = Rect::new(1036.0, 18.0, 96.0, 32.0);
-const OPEN_CODEX: Rect = Rect::new(1140.0, 18.0, 112.0, 32.0);
-const CONTINUE_DIALOGUE: Rect = Rect::new(1060.0, 584.0, 160.0, 32.0);
+const MOVE_UP: Rect = Rect::new(1050.0, 580.0, 48.0, 44.0);
+const MOVE_LEFT: Rect = Rect::new(996.0, 628.0, 48.0, 44.0);
+const MOVE_DOWN: Rect = Rect::new(1050.0, 628.0, 48.0, 44.0);
+const MOVE_RIGHT: Rect = Rect::new(1104.0, 628.0, 48.0, 44.0);
+const INTERACT: Rect = Rect::new(1164.0, 580.0, 96.0, 44.0);
+const OPEN_MENU: Rect = Rect::new(1036.0, 18.0, 96.0, 44.0);
+const OPEN_CODEX: Rect = Rect::new(1140.0, 18.0, 112.0, 44.0);
+const OPEN_HELP: Rect = Rect::new(1036.0, 70.0, 96.0, 44.0);
+const CONTINUE_DIALOGUE: Rect = Rect::new(1040.0, 622.0, 160.0, 44.0);
 
 pub enum OverworldResult {
     Continue,
@@ -70,6 +72,7 @@ pub struct OverworldScreen {
     visual_y: f32,
     dialogue: Option<DialogueBox>,
     traversal: TraversalService,
+    help_open: bool,
 }
 
 impl OverworldScreen {
@@ -81,7 +84,13 @@ impl OverworldScreen {
             visual_y: session.location.y as f32,
             dialogue: None,
             traversal: TraversalService::new(session),
+            help_open: false,
         }
+    }
+
+    /// Capture hook for the persistent, reopenable control guide.
+    pub fn force_help_capture(&mut self) {
+        self.help_open = true;
     }
 
     pub fn update(
@@ -90,6 +99,16 @@ impl OverworldScreen {
         session: &mut GameSession,
         dt: f32,
     ) -> OverworldResult {
+        if self.help_open {
+            if is_key_pressed(KeyCode::Escape) || logical_mouse_released(OPEN_HELP) {
+                self.help_open = false;
+            }
+            return OverworldResult::Continue;
+        }
+        if logical_mouse_released(OPEN_HELP) {
+            self.help_open = true;
+            return OverworldResult::Continue;
+        }
         if (is_key_pressed(KeyCode::Escape) || logical_mouse_released(OPEN_MENU))
             && self.dialogue.is_none()
         {
@@ -206,8 +225,8 @@ impl OverworldScreen {
 
         // Camera: center on the (gliding) player in tile units, clamped to the
         // map bounds. Kept as a float so scrolling tracks the smooth position.
-        let view_w = LOGICAL_WIDTH / TILE;
-        let view_h = LOGICAL_HEIGHT / TILE;
+        let view_w = WORLD_VIEW.w / TILE;
+        let view_h = WORLD_VIEW.h / TILE;
         let cam_x =
             (self.visual_x - view_w * 0.5).clamp(0.0, (map.width() as f32 - view_w).max(0.0));
         let cam_y =
@@ -226,8 +245,12 @@ impl OverworldScreen {
         let first_ty = cam_y.floor() as i32;
         for ty in first_ty..(first_ty + view_h.ceil() as i32 + 2).min(map.height()) {
             for tx in first_tx..(first_tx + view_w.ceil() as i32 + 2).min(map.width()) {
-                let px = (tx as f32 - cam_x) * TILE;
-                let py = (ty as f32 - cam_y) * TILE;
+                let offset_x =
+                    WORLD_VIEW.x + (WORLD_VIEW.w - map.width() as f32 * TILE).max(0.0) * 0.5;
+                let offset_y =
+                    WORLD_VIEW.y + (WORLD_VIEW.h - map.height() as f32 * TILE).max(0.0) * 0.5;
+                let px = offset_x + (tx as f32 - cam_x) * TILE;
+                let py = offset_y + (ty as f32 - cam_y) * TILE;
                 draw_tile(
                     assets,
                     map.tile(tx, ty),
@@ -242,9 +265,12 @@ impl OverworldScreen {
         // Building signs: label each door so the town reads as distinct shops.
         for door in &map.doors {
             let Some(label) = &door.label else { continue };
-            let px = (door.x as f32 - cam_x) * TILE + TILE * 0.5;
-            let py = (door.y as f32 - cam_y) * TILE;
-            if px < -TILE || py < -TILE || px > LOGICAL_WIDTH + TILE || py > LOGICAL_HEIGHT + TILE {
+            let offset_x = WORLD_VIEW.x + (WORLD_VIEW.w - map.width() as f32 * TILE).max(0.0) * 0.5;
+            let offset_y =
+                WORLD_VIEW.y + (WORLD_VIEW.h - map.height() as f32 * TILE).max(0.0) * 0.5;
+            let px = offset_x + (door.x as f32 - cam_x) * TILE + TILE * 0.5;
+            let py = offset_y + (door.y as f32 - cam_y) * TILE;
+            if !WORLD_VIEW.contains_point(vec2(px, py)) {
                 continue;
             }
             let w = label.len() as f32 * 7.5 + 12.0;
@@ -266,9 +292,12 @@ impl OverworldScreen {
         }
 
         for npc in &map.npcs {
-            let px = (npc.x as f32 - cam_x) * TILE + TILE * 0.5;
-            let py = (npc.y as f32 - cam_y) * TILE + TILE * 0.5;
-            if px < -TILE || py < -TILE || px > LOGICAL_WIDTH + TILE || py > LOGICAL_HEIGHT + TILE {
+            let offset_x = WORLD_VIEW.x + (WORLD_VIEW.w - map.width() as f32 * TILE).max(0.0) * 0.5;
+            let offset_y =
+                WORLD_VIEW.y + (WORLD_VIEW.h - map.height() as f32 * TILE).max(0.0) * 0.5;
+            let px = offset_x + (npc.x as f32 - cam_x) * TILE + TILE * 0.5;
+            let py = offset_y + (npc.y as f32 - cam_y) * TILE + TILE * 0.5;
+            if !WORLD_VIEW.contains_point(vec2(px, py)) {
                 continue;
             }
             draw_circle(px, py - 6.0, 9.0, Color::new(0.80, 0.70, 0.55, 1.0));
@@ -276,14 +305,16 @@ impl OverworldScreen {
         }
 
         // Player, drawn at the smooth (gliding) position.
-        let px = (self.visual_x - cam_x) * TILE + TILE * 0.5;
-        let py = (self.visual_y - cam_y) * TILE + TILE * 0.5;
-        draw_circle(px, py - 7.0, 9.0, Color::new(0.92, 0.85, 0.72, 1.0));
+        let offset_x = WORLD_VIEW.x + (WORLD_VIEW.w - map.width() as f32 * TILE).max(0.0) * 0.5;
+        let offset_y = WORLD_VIEW.y + (WORLD_VIEW.h - map.height() as f32 * TILE).max(0.0) * 0.5;
+        let px = offset_x + (self.visual_x - cam_x) * TILE + TILE * 0.5;
+        let py = offset_y + (self.visual_y - cam_y) * TILE + TILE * 0.5;
+        draw_circle(px, py - 9.0, 11.0, Color::new(0.92, 0.85, 0.72, 1.0));
         draw_rectangle(
-            px - 7.0,
-            py - 1.0,
-            14.0,
-            15.0,
+            px - 9.0,
+            py - 2.0,
+            18.0,
+            19.0,
             Color::new(0.55, 0.35, 0.28, 1.0),
         );
         // Facing tick.
@@ -298,19 +329,48 @@ impl OverworldScreen {
         if let Some(dialog) = &self.dialogue {
             draw_dialogue(dialog, &data.config.controls.dialogue);
         } else {
-            self.draw_touch_controls();
+            self.draw_touch_controls(map);
+        }
+        if self.help_open {
+            self.draw_help();
         }
     }
 
-    fn draw_touch_controls(&self) {
+    fn draw_touch_controls(&self, map: &MapDef) {
         let mouse = logical_mouse_position();
-        menu_button(MOVE_UP, "▲", true, mouse);
-        menu_button(MOVE_LEFT, "◀", true, mouse);
-        menu_button(MOVE_DOWN, "▼", true, mouse);
-        menu_button(MOVE_RIGHT, "▶", true, mouse);
-        menu_button(INTERACT, "INTERACT", true, mouse);
+        menu_button(MOVE_UP, "UP", true, mouse);
+        menu_button(MOVE_LEFT, "LEFT", true, mouse);
+        menu_button(MOVE_DOWN, "DOWN", true, mouse);
+        menu_button(MOVE_RIGHT, "RIGHT", true, mouse);
+        let nearby = map
+            .doors
+            .iter()
+            .find(|door| {
+                (door.x - self.visual_x.round() as i32).abs() <= 1
+                    && (door.y - self.visual_y.round() as i32).abs() <= 1
+            })
+            .and_then(|door| door.label.as_deref())
+            .or_else(|| {
+                map.npcs
+                    .iter()
+                    .find(|npc| {
+                        (npc.x - self.visual_x.round() as i32).abs() <= 1
+                            && (npc.y - self.visual_y.round() as i32).abs() <= 1
+                    })
+                    .map(|npc| npc.name.as_str())
+            });
+        menu_button(
+            INTERACT,
+            nearby
+                .map(|name| format!("INTERACT · {}", name))
+                .as_deref()
+                .unwrap_or("INTERACT"),
+            true,
+            mouse,
+        );
         menu_button(OPEN_MENU, "MENU", true, mouse);
         menu_button(OPEN_CODEX, "CODEX", true, mouse);
+        menu_button(OPEN_HELP, "HELP", true, mouse);
     }
 
     fn draw_hud(&self, data: &GameData, session: &GameSession, map: &MapDef) {
@@ -319,7 +379,7 @@ impl OverworldScreen {
             .region(&map.region)
             .map(|r| r.name.as_str())
             .unwrap_or("?");
-        draw_rectangle(12.0, 10.0, 380.0, 34.0, Color::new(0.0, 0.0, 0.0, 0.55));
+        draw_rectangle(12.0, 10.0, 520.0, 34.0, Color::new(0.0, 0.0, 0.0, 0.55));
         draw_ui_text_ex(
             &format!("{} — {}", map.name, region),
             22.0,
@@ -330,7 +390,7 @@ impl OverworldScreen {
         // Quest tracker: the accepted objective, or a turn-in prompt.
         if let Some(line) = crate::model::quest::tracker_line(session, data) {
             let gold = Color::new(0.95, 0.82, 0.45, 1.0);
-            draw_rectangle(12.0, 48.0, 380.0, 26.0, Color::new(0.0, 0.0, 0.0, 0.5));
+            draw_rectangle(12.0, 48.0, 520.0, 26.0, Color::new(0.0, 0.0, 0.0, 0.5));
             draw_rectangle(12.0, 48.0, 4.0, 26.0, gold);
             draw_ui_text_ex(
                 &format!("Quest: {}", line),
@@ -341,17 +401,66 @@ impl OverworldScreen {
         }
 
         draw_rectangle(
-            12.0,
-            LOGICAL_HEIGHT - 40.0,
-            700.0,
+            WORLD_VIEW.x,
+            WORLD_VIEW.bottom() + 8.0,
+            WORLD_VIEW.w,
             30.0,
             Color::new(0.0, 0.0, 0.0, 0.45),
         );
         draw_ui_text_ex(
-            &data.config.controls.overworld,
-            22.0,
-            LOGICAL_HEIGHT - 19.0,
+            "Touch HELP for movement, interaction, and menu controls",
+            WORLD_VIEW.x + 10.0,
+            WORLD_VIEW.bottom() + 29.0,
             TextStyle::new(15.0, dark::TEXT_DIM).params(),
+        );
+    }
+
+    fn draw_help(&self) {
+        let rect = Rect::new(250.0, 150.0, 780.0, 390.0);
+        draw_surface(
+            rect,
+            &SurfaceStyle::new(Color::new(0.06, 0.07, 0.09, 0.98))
+                .with_border(1.5, Color::new(0.55, 0.62, 0.72, 0.9)),
+        );
+        draw_ui_text_ex(
+            "EXPLORATION HELP",
+            rect.x + 26.0,
+            rect.y + 42.0,
+            TextStyle::new(26.0, dark::TEXT_BRIGHT).params(),
+        );
+        let lines = [
+            ("MOVE", "Hold one of the four arrow controls to walk."),
+            (
+                "INTERACT",
+                "Use it near a named door, person, or factory heart.",
+            ),
+            ("DIALOGUE", "Tap CONTINUE to advance each line."),
+            (
+                "MENU / CODEX",
+                "Open run utilities or inspect the Codex from the field.",
+            ),
+        ];
+        let mut y = rect.y + 92.0;
+        for (label, body) in lines {
+            draw_ui_text_ex(
+                label,
+                rect.x + 28.0,
+                y,
+                TextStyle::new(16.0, Color::new(0.75, 0.85, 0.55, 1.0)).params(),
+            );
+            draw_ui_text_ex(
+                body,
+                rect.x + 180.0,
+                y,
+                TextStyle::new(16.0, dark::TEXT).params(),
+            );
+            y += 48.0;
+        }
+        draw_ui_text_ex(
+            "Tap HELP again or press Esc to close",
+            rect.x + 28.0,
+            rect.bottom() - 24.0,
+            TextStyle::new(14.0, dark::TEXT_DIM).params(),
         );
     }
 }
@@ -432,8 +541,8 @@ fn draw_dialogue(dialog: &DialogueBox, control_hint: &str) {
             line,
             rect.x + 20.0,
             rect.y + 46.0,
-            rect.w - 40.0,
-            rect.h - 60.0,
+            rect.w - 300.0,
+            rect.h - 64.0,
             17.0,
             5.0,
             dark::TEXT,
@@ -441,7 +550,7 @@ fn draw_dialogue(dialog: &DialogueBox, control_hint: &str) {
     }
     draw_ui_text_ex(
         control_hint,
-        rect.right() - 260.0,
+        rect.x + 20.0,
         rect.bottom() - 14.0,
         TextStyle::new(14.0, dark::TEXT_DIM).params(),
     );

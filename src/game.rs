@@ -179,6 +179,7 @@ impl Game {
                 self.mode = Mode::Outfit(OutfitScreen {
                     selected: self.session.profile.roster.party.first().copied(),
                     selected_slot: None,
+                    ..Default::default()
                 });
             }
             DoorTarget::Shop | DoorTarget::Ring | DoorTarget::Hub => {
@@ -379,6 +380,10 @@ impl Game {
     }
 
     pub fn draw(&mut self) {
+        if !ui::supported_viewport() {
+            ui::draw_viewport_warning();
+            return;
+        }
         clear_background(dark::BACKGROUND);
         let virtual_ui = begin_virtual_ui_frame(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT);
 
@@ -389,7 +394,7 @@ impl Game {
         let mut verdict_actions = Vec::new();
         let mut codex_actions = Vec::new();
         let mut close_overlay = false;
-        match &self.mode {
+        match &mut self.mode {
             Mode::Menu => {
                 let ctx = MenuContext {
                     data: &self.data,
@@ -420,7 +425,11 @@ impl Game {
             }
             Mode::Bestiary(screen) => {
                 if screen.draw(&self.data, &self.session, &virtual_ui) {
-                    close_overlay = true;
+                    if screen.return_to_codex {
+                        self.mode = Mode::Codex(Box::new(CodexScreen::new(&self.session, None)));
+                    } else {
+                        close_overlay = true;
+                    }
                 }
             }
             Mode::Codex(screen) => {

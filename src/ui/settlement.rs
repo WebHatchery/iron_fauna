@@ -41,6 +41,10 @@ pub enum SettlementView {
 pub struct SettlementScreen {
     pub settlement_id: String,
     pub view: SettlementView,
+    shop_scroll: ScrollArea,
+    sell_scroll: ScrollArea,
+    ring_scroll: ScrollArea,
+    stake_scroll: ScrollArea,
 }
 
 impl SettlementScreen {
@@ -48,11 +52,15 @@ impl SettlementScreen {
         Self {
             settlement_id: settlement_id.to_owned(),
             view: SettlementView::Hub,
+            shop_scroll: ScrollArea::new(),
+            sell_scroll: ScrollArea::new(),
+            ring_scroll: ScrollArea::new(),
+            stake_scroll: ScrollArea::new(),
         }
     }
 
     pub fn draw(
-        &self,
+        &mut self,
         data: &GameData,
         session: &GameSession,
         ui: &VirtualUi,
@@ -76,19 +84,20 @@ impl SettlementScreen {
         }
 
         self.draw_header(settlement, session, mouse, &mut actions);
-        match &self.view {
+        let view = self.view.clone();
+        match view {
             SettlementView::Hub => self.draw_hub(settlement, mouse, &mut actions),
             SettlementView::Shop => self.draw_shop(data, settlement, session, mouse, &mut actions),
             SettlementView::Ring => self.draw_ring(data, settlement, session, mouse, &mut actions),
             SettlementView::StakePick { duelist } => {
-                self.draw_stake_pick(data, settlement, session, duelist, mouse, &mut actions)
+                self.draw_stake_pick(data, settlement, session, &duelist, mouse, &mut actions)
             }
         }
         actions
     }
 
     fn draw_header(
-        &self,
+        &mut self,
         settlement: &SettlementDef,
         session: &GameSession,
         mouse: Vec2,
@@ -131,7 +140,7 @@ impl SettlementScreen {
     }
 
     fn draw_hub(
-        &self,
+        &mut self,
         settlement: &SettlementDef,
         mouse: Vec2,
         actions: &mut Vec<SettlementAction>,
@@ -251,7 +260,7 @@ impl SettlementScreen {
     }
 
     fn draw_shop(
-        &self,
+        &mut self,
         data: &GameData,
         settlement: &SettlementDef,
         session: &GameSession,
@@ -267,9 +276,21 @@ impl SettlementScreen {
             TextStyle::new(16.0, dark::TEXT),
         );
         let content = rect.inset(14.0);
-        let mut y = content.y + 40.0;
+        let view = Rect::new(content.x, content.y + 30.0, content.w, content.h - 30.0);
+        let total_height = 20.0 + settlement.shop.len() as f32 * 52.0 + 60.0;
+        self.shop_scroll.update_at(view, total_height, mouse);
+        let shop_accepts_press = !self.shop_scroll.absorbs_press();
+        let shop_mouse = if shop_accepts_press {
+            mouse
+        } else {
+            vec2(-10000.0, -10000.0)
+        };
+        let mut y = view.y + 10.0 - self.shop_scroll.offset();
         let watch_rect = Rect::new(content.x, y, content.w, 52.0);
-        if self.draw_fund_watch(data, settlement, session, watch_rect, mouse, actions) {
+        if watch_rect.y + watch_rect.h >= view.y
+            && watch_rect.y <= view.bottom()
+            && self.draw_fund_watch(data, settlement, session, watch_rect, shop_mouse, actions)
+        {
             y += 60.0;
         }
         for entry in &settlement.shop {
@@ -278,6 +299,10 @@ impl SettlementScreen {
             };
             let price = entry.price.unwrap_or(def.value);
             let row = Rect::new(content.x, y, content.w, 46.0);
+            if !is_fully_visible(row, view) {
+                y += 52.0;
+                continue;
+            }
             draw_surface(row, &SurfaceStyle::new(Color::new(0.10, 0.115, 0.15, 1.0)));
             draw_ui_text_ex(
                 &format!(
@@ -300,12 +325,13 @@ impl SettlementScreen {
                 Rect::new(row.right() - 110.0, row.y + 8.0, 102.0, 30.0),
                 &format!("Buy {}", price),
                 session.profile.inventory.scrip >= price,
-                mouse,
+                shop_mouse,
             ) {
                 actions.push(SettlementAction::Buy(entry.graft.clone()));
             }
             y += 52.0;
         }
+        self.shop_scroll.draw_scrollbar(view, total_height);
 
         // Sell list: unequipped, intact parts fetch 40% of value.
         let rect = Rect::new(636.0, 80.0, 626.0, LOGICAL_HEIGHT - 98.0);
@@ -316,8 +342,23 @@ impl SettlementScreen {
             TextStyle::new(16.0, dark::TEXT),
         );
         let content = rect.inset(14.0);
-        let mut y = content.y + 40.0;
+        let view = Rect::new(content.x, content.y + 30.0, content.w, content.h - 30.0);
         let equipped = session.profile.equipped_item_ids();
+        let available = session
+            .profile
+            .inventory
+            .items
+            .iter()
+            .filter(|item| !equipped.contains(&item.id) && item.is_usable())
+            .count();
+        let total_height = 10.0 + available as f32 * 46.0;
+        self.sell_scroll.update_at(view, total_height, mouse);
+        let sell_mouse = if self.sell_scroll.absorbs_press() {
+            vec2(-10000.0, -10000.0)
+        } else {
+            mouse
+        };
+        let mut y = view.y + 10.0 - self.sell_scroll.offset();
         for item in &session.profile.inventory.items {
             if equipped.contains(&item.id) || !item.is_usable() {
                 continue;
@@ -325,10 +366,11 @@ impl SettlementScreen {
             let Some(def) = data.graftware.get(&item.def_id) else {
                 continue;
             };
-            if y > content.bottom() - 46.0 {
-                break;
-            }
             let row = Rect::new(content.x, y, content.w, 40.0);
+            if !is_fully_visible(row, view) {
+                y += 46.0;
+                continue;
+            }
             draw_surface(row, &SurfaceStyle::new(Color::new(0.10, 0.115, 0.15, 1.0)));
             draw_ui_text_ex(
                 &def.name,
@@ -340,16 +382,17 @@ impl SettlementScreen {
                 Rect::new(row.right() - 110.0, row.y + 5.0, 102.0, 30.0),
                 &format!("Sell {}", sell_price(def.value)),
                 true,
-                mouse,
+                sell_mouse,
             ) {
                 actions.push(SettlementAction::Sell(item.id));
             }
             y += 46.0;
         }
+        self.sell_scroll.draw_scrollbar(view, total_height);
     }
 
     fn draw_ring(
-        &self,
+        &mut self,
         data: &GameData,
         settlement: &SettlementDef,
         session: &GameSession,
@@ -364,10 +407,22 @@ impl SettlementScreen {
             TextStyle::new(16.0, dark::TEXT),
         );
         let content = rect.inset(16.0);
-        let mut y = content.y + 44.0;
+        let view = Rect::new(content.x, content.y + 30.0, content.w, content.h - 30.0);
+        let total_height = settlement.duelists.len() as f32 * 94.0 + 10.0;
+        self.ring_scroll.update_at(view, total_height, mouse);
+        let ring_mouse = if self.ring_scroll.absorbs_press() {
+            vec2(-10000.0, -10000.0)
+        } else {
+            mouse
+        };
+        let mut y = view.y + 10.0 - self.ring_scroll.offset();
 
         for duelist in &settlement.duelists {
             let row = Rect::new(content.x, y, content.w, 86.0);
+            if !is_fully_visible(row, view) {
+                y += 94.0;
+                continue;
+            }
             let allowed = duel::can_challenge(session, &settlement.id, duelist);
             draw_surface(
                 row,
@@ -447,7 +502,7 @@ impl SettlementScreen {
                 Rect::new(row.right() - 130.0, row.y + 24.0, 118.0, 38.0),
                 label,
                 can_fight,
-                mouse,
+                ring_mouse,
             ) {
                 if duelist.practice {
                     actions.push(SettlementAction::Challenge {
@@ -460,10 +515,11 @@ impl SettlementScreen {
             }
             y += 94.0;
         }
+        self.ring_scroll.draw_scrollbar(view, total_height);
     }
 
     fn draw_stake_pick(
-        &self,
+        &mut self,
         data: &GameData,
         settlement: &SettlementDef,
         session: &GameSession,
@@ -486,7 +542,16 @@ impl SettlementScreen {
             TextStyle::new(16.0, dark::TEXT),
         );
         let content = rect.inset(16.0);
-        let mut y = content.y + 44.0;
+        let view = Rect::new(content.x, content.y + 30.0, content.w, content.h - 30.0);
+        let eligible_count = duel::eligible_stakes(session, data, duelist.min_stake_value).len();
+        let total_height = 44.0 + eligible_count as f32 * 46.0;
+        self.stake_scroll.update_at(view, total_height, mouse);
+        let stake_mouse = if self.stake_scroll.absorbs_press() {
+            vec2(-10000.0, -10000.0)
+        } else {
+            mouse
+        };
+        let mut y = view.y + 10.0 - self.stake_scroll.offset();
         draw_ui_text_ex(
             "Equipped graftware is protected — you can only stake what you can afford to lose.",
             content.x,
@@ -503,9 +568,14 @@ impl SettlementScreen {
                 continue;
             };
             if y > content.bottom() - 46.0 {
-                break;
+                y += 46.0;
+                continue;
             }
             let row = Rect::new(content.x, y, content.w, 40.0);
+            if !is_fully_visible(row, view) {
+                y += 46.0;
+                continue;
+            }
             draw_surface(row, &SurfaceStyle::new(Color::new(0.10, 0.115, 0.15, 1.0)));
             draw_ui_text_ex(
                 &format!("{}  ·  value {}", def.name, def.value),
@@ -517,7 +587,7 @@ impl SettlementScreen {
                 Rect::new(row.right() - 130.0, row.y + 5.0, 122.0, 30.0),
                 "Stake it",
                 true,
-                mouse,
+                stake_mouse,
             ) {
                 actions.push(SettlementAction::Challenge {
                     duelist: duelist.id.clone(),
@@ -534,6 +604,7 @@ impl SettlementScreen {
         ) {
             actions.push(SettlementAction::ShowRing);
         }
+        self.stake_scroll.draw_scrollbar(view, total_height);
     }
 }
 
