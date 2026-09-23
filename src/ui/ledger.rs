@@ -71,13 +71,15 @@ impl LedgerScreen {
             );
             let fate = match state.verdict {
                 Some(v) => {
-                    if state.relapsed {
-                        format!("{} — and relapsed", v.display_name())
-                    } else if v == crate::model::worldstate::Verdict::Reseed && state.invested {
-                        format!("{} — watched", v.display_name())
+                    let watch = if v == crate::model::worldstate::Verdict::Reseed
+                        && state.invested
+                        && !state.relapsed
+                    {
+                        " · watched"
                     } else {
-                        v.display_name().to_owned()
-                    }
+                        ""
+                    };
+                    format!("{} — {}{}", v.display_name(), mood.display_name(), watch)
                 }
                 None if state.heart_defeated => "silenced, unjudged".to_owned(),
                 None => "still threatened".to_owned(),
@@ -87,12 +89,6 @@ impl LedgerScreen {
                 row.x + 20.0,
                 row.y + 52.0,
                 TextStyle::new(15.0, mood_color(mood)).params(),
-            );
-            draw_text_right(
-                &format!("the region is {}", mood.display_name()),
-                row.right() - 20.0,
-                row.y + 36.0,
-                TextStyle::new(15.0, dark::TEXT_DIM),
             );
             y += 70.0;
         }

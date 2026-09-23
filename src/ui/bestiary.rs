@@ -31,6 +31,11 @@ impl BestiaryScreen {
         }
     }
 
+    /// Seed the same persistent selection used by a tap for visual review.
+    pub(crate) fn select_for_capture(&mut self, species: &str) {
+        self.selected = Some(species.to_owned());
+    }
+
     /// Returns true when the player dismisses the screen.
     pub fn draw(&mut self, data: &GameData, session: &GameSession, ui: &VirtualUi) -> bool {
         let mut close = is_key_pressed(KeyCode::Escape);
@@ -86,7 +91,7 @@ impl BestiaryScreen {
             .selected
             .as_deref()
             .and_then(|id| species.iter().copied().find(|sp| sp.id == id));
-        self.draw_detail(data, session, selected.or(hovered), mouse);
+        self.draw_detail(data, session, selected.or(hovered));
 
         if menu_button(
             Rect::new(LOGICAL_WIDTH - 190.0, 44.0, 150.0, 38.0),
@@ -191,13 +196,7 @@ impl BestiaryScreen {
         }
     }
 
-    fn draw_detail(
-        &self,
-        data: &GameData,
-        session: &GameSession,
-        hovered: Option<&SpeciesDef>,
-        _mouse: Vec2,
-    ) {
+    fn draw_detail(&self, data: &GameData, session: &GameSession, hovered: Option<&SpeciesDef>) {
         let bar = Rect::new(28.0, LOGICAL_HEIGHT - 92.0, LOGICAL_WIDTH - 56.0, 78.0);
         draw_surface(
             bar,
@@ -206,19 +205,15 @@ impl BestiaryScreen {
         );
         let text_w = bar.w - 320.0;
 
-        // Always-on before/after: the hovered owned chassis, or the first one
-        // collected. Bare chassis on the left, the same chassis grafted on the
-        // right — the whole point of the game in one glance.
-        let featured = hovered
-            .filter(|s| session.profile.roster.owns_species(&s.id))
-            .or_else(|| self.first_owned(data, session));
+        // Compare only the inspected owned species; unknowns stay unknown.
+        let featured = hovered.filter(|s| session.profile.roster.owns_species(&s.id));
         if let Some(sp) = featured {
             self.draw_before_after(sp, bar);
         }
 
         let Some(sp) = hovered else {
             draw_text_block(
-                "Tap a core to inspect its chassis. Catch them in the wild or free them from the factories.",
+                "Tap a core to inspect its chassis.",
                 bar.x + 18.0,
                 bar.y + 30.0,
                 text_w,
@@ -264,18 +259,6 @@ impl BestiaryScreen {
             4.0,
             dark::TEXT,
         );
-    }
-
-    /// First collected species in the grid's display order (tier, then id).
-    fn first_owned<'a>(&self, data: &'a GameData, session: &GameSession) -> Option<&'a SpeciesDef> {
-        let mut owned: Vec<&SpeciesDef> = data
-            .species
-            .iter()
-            .map(|(_, s)| s)
-            .filter(|s| session.profile.roster.owns_species(&s.id))
-            .collect();
-        owned.sort_by(|a, b| a.tier.cmp(&b.tier).then(a.id.cmp(&b.id)));
-        owned.into_iter().next()
     }
 
     /// Bare chassis → grafted, side by side, with an arrow between.

@@ -14,19 +14,14 @@ impl BattleScreen {
     pub(super) fn draw_hud(&self, data: &GameData) {
         self.draw_rider_marker(data);
 
-        // Top strip: context + clock + pace.
+        // Top strip: encounter context and actionable pace setting.
         let context = match self.battle.context {
             crate::combat::BattleContext::WildSubdue => "Wild Subdue",
             crate::combat::BattleContext::FactoryDismantle => "Factory Dismantle",
             crate::combat::BattleContext::Duel => "Sanctioned Duel",
         };
         draw_ui_text_ex(
-            &format!(
-                "{}   ·   {:.0}s   ·   pace: {}",
-                context,
-                self.battle.time,
-                self.pace.display_name()
-            ),
+            &format!("{}   ·   pace: {}", context, self.pace.display_name()),
             18.0,
             26.0,
             TextStyle::new(16.0, dark::TEXT_DIM).params(),

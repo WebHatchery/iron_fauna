@@ -1,28 +1,22 @@
 # TODO — IRON FAUNA
 
-## UI subtraction — 2026-09-23
+## UI subtraction
 
-Audit and retention decisions: [UI subtraction audit](docs/ui_subtraction_audit.md).
+Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
 
-- [ ] **SUB-02 — Exploration:** dismiss the permanent “Touch HELP…” strip after first-use guidance; the visible HELP control already provides the route. Keep instructions in HELP and retain movement/interaction controls.
-- [ ] **SUB-03 — Battle commands:** move repeated row/SELECT/BACK instructions into first-use guidance and HELP; retain visible controls and the contextual forced-hop warning so subtraction does not hide the input sequence or urgent recovery.
-- [ ] **SUB-04 — Battle HUD:** remove the elapsed-seconds counter; it is not an action deadline. Keep pace, costs, and actual cooldowns beside the decisions they affect.
-- [ ] **SUB-05 — Battle target selection:** merge the target-name header and “Strike …” heading into one target summary while aiming; preserve exposed-core/limb state and the field target marker. Restore the standalone summary outside the target panel.
-- [ ] **SUB-06 — Battle history:** collapse the permanent RECENT list behind a visible tap/click history disclosure; keep temporary event feedback and persistent urgent state visible, and preserve access to missed events before hiding the list.
-- [ ] **SUB-07 — Bench:** remove “Rider marks live in Codex → Status” and “Keep this bench on the body…”; these repeat navigation/design guidance rather than loadout information. Rider progression already lives in Codex Status.
-- [ ] **SUB-08 — Bench:** move permanent slot-operation and elemental-synergy explanations to first-use guidance/HELP; retain selected-slot prompts, explicit REMOVE, element labels, matching-part synergy flags, and power/strain warnings.
-- [ ] **SUB-09 — Bench mount list:** hide limbs with no mounts and omit parenthesized regions when identical to the limb name; these add no equip choice. Keep full anatomy in optional details and retain distinct region mappings for usable mounts.
-- [ ] **SUB-10 — Bench portrait:** remove the “bare chassis”/“grafted · N part(s)” caption; the adjacent mount list already states what is fitted. Keep the live portrait and mount assignments.
-- [ ] **SUB-11 — Settlement header:** show ring rank only in the ring and scrip only alongside spending decisions such as the shop; hub navigation and item-ante selection do not need these unrelated counters. Keep run-wide inspection in Codex Status.
-- [ ] **SUB-12 — Settlement hub/ring:** move the town description and duelist biography paragraphs to tap/click details, and remove the ring heading's slogan. Keep facility-purpose labels, opponent identity, eligibility, rewards, stakes, and loss-relevant information visible before committing.
-- [ ] **SUB-13 — Supply Post:** hide the full sell panel when no eligible parts exist; replace it with a compact “No unequipped parts to sell” state and restore the list when applicable. An empty full-height container supports no transaction.
-- [ ] **SUB-14 — Codex Items:** move full item-description paragraphs into tap/click selection details; retain names, counts, categories, concise effects, and repair costs/eligibility before use. Flavour prose is not needed across every row at once.
-- [ ] **SUB-17 — Bestiary:** show the chassis/grafted preview only for the inspected owned species; remove its first-owned fallback when nothing or an unknown species is selected. Retain a concise tap-to-inspect prompt instead of the catch/free tutorial and preserve the unknown-species state.
-- [ ] **SUB-18 — Ending ledger:** merge verdict and regional mood into one line per region; two separated statements repeat the outcome. Preserve both the original choice and distinct watched/relapsed consequences, plus the closing reflection.
+- [ ] **SUB-02 — Exploration:** dismiss the permanent HELP hint after first-use guidance; preserve HELP and movement/interaction controls.
+- [ ] **SUB-03 — Battle commands:** move repeated row/SELECT/BACK instructions into first-use guidance and HELP; retain visible controls and forced-hop warnings.
+- [ ] **SUB-05 — Battle targets:** combine target name, limb/core state, and Strike heading while aiming; keep the field marker and restore the standalone summary outside aiming.
+- [ ] **SUB-06 — Battle history:** replace permanent RECENT rows with a visible history disclosure; preserve missed-event access, temporary feedback, and urgent state.
+- [ ] **SUB-08 — Bench:** move slot-operation and synergy explanations into first-use guidance/HELP; retain slot prompts, REMOVE, element/synergy labels, and power/strain warnings.
+- [ ] **SUB-09 — Bench mounts:** hide mountless limbs and redundant region labels; keep full anatomy in optional details and distinct region mappings on usable mounts.
+- [ ] **SUB-11 — Settlement header:** show rank only in the ring and scrip beside spending decisions; keep run-wide totals in Codex Status.
+- [ ] **SUB-12 — Settlement details:** put town and duelist biographies behind tap/click details; remove the ring slogan while preserving opponent, eligibility, rewards, stakes, and loss consequences.
+- [ ] **SUB-13 — Supply Post:** replace an empty sell panel with “No unequipped parts to sell”; restore the list when eligible parts exist.
+- [ ] **SUB-14 — Codex Items:** show full descriptions on tap/click selection; retain names, counts, categories, concise effects, and repair costs/eligibility.
 
-## Existing verification still outstanding
+## Interaction and layout verification
 
-- [ ] **UI-09 — HELP touch route:** verify exploration, battle, and bench HELP open/close exactly once per tap without forwarding that release; check first-use and returning-player wording on a live touch surface.
-- [ ] **UI-11 — Live interaction sign-off:** verify normal/minimum canvases, resize with menus/inspectors open, long dialogue, outcomes, dense collections, and save/load recovery on the actual checkout. Replace applicable captures directly in `docs/verification/` and record the actual input path; existing screenshots do not establish current live-touch behavior.
-
-- [ ] **UI-12 — Codex header:** remove or reflow the control hint so CLOSE CODEX does not obscure it at normal or minimum canvas sizes.
+- [ ] **UI-09 — HELP:** verify one open/close per tap without forwarding releases in exploration, battle, and bench; check first-use and returning-player wording on a live touch surface.
+- [ ] **UI-11 — Live review:** verify normal/minimum canvases, resize with menus open, long dialogue, outcomes, dense collections, and save/load recovery on this checkout. Replace captures in `docs/verification/` and record the actual input path; screenshots alone do not verify touch behavior.
+- [ ] **UI-12 — Header overlaps:** reflow the Codex control hint away from CLOSE CODEX and the bench scrip total away from HELP; check normal/minimum canvases and large totals.

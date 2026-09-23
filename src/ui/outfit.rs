@@ -332,7 +332,6 @@ impl OutfitScreen {
         let mut interaction = MountInteraction { mouse, actions };
         let y = self.draw_mounts(data, session, creature, content, y, &mut interaction);
         self.draw_boosts(data, session, creature, content, y);
-        self.draw_rider_progress(content);
     }
 
     fn draw_summary(
@@ -532,22 +531,6 @@ impl OutfitScreen {
         }
     }
 
-    fn draw_rider_progress(&self, content: Rect) {
-        let y = content.bottom() - 44.0;
-        draw_ui_text_ex(
-            "Rider marks live in Codex → Status",
-            content.x,
-            y,
-            TextStyle::new(15.0, dark::TEXT_BRIGHT).params(),
-        );
-        draw_ui_text_ex(
-            "Keep this bench on the body: inspect mounts, choose replacements, or REMOVE explicitly.",
-            content.x,
-            y + 18.0,
-            TextStyle::new(12.0, dark::TEXT_DIM).params(),
-        );
-    }
-
     /// The live war-body portrait — bare chassis, then bristling with grafts as
     /// they are mounted. This is the before/after of grafting made visible.
     fn draw_portrait(
@@ -571,19 +554,6 @@ impl OutfitScreen {
             46.0,
             creature.species(data),
             &grafts,
-        );
-        let caption = if grafts.is_empty() {
-            "bare chassis".to_owned()
-        } else {
-            format!("grafted · {} part(s)", grafts.len())
-        };
-        draw_text_centered_in_box_ex(
-            &caption,
-            frame.x,
-            frame.bottom() - 17.0,
-            frame.w,
-            14.0,
-            TextStyle::new(12.0, dark::TEXT_DIM),
         );
     }
 

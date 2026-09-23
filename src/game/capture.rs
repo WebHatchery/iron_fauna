@@ -162,7 +162,7 @@ impl Game {
             "codex_journal" => self.codex_scene(crate::ui::codex::CodexTab::Journal, None),
             "codex_system" => self.codex_scene(crate::ui::codex::CodexTab::System, None),
             "settings" => self.mode = Mode::Settings(SettingsScreen),
-            "bestiary" => {
+            "bestiary" | "bestiary_owned" | "bestiary_unknown" => {
                 // Seed a partial collection so the screen shows both states.
                 for sp in [
                     "weavil",
@@ -176,7 +176,20 @@ impl Game {
                         .profile
                         .spawn_creature(&self.data, sp, CreatureOrigin::Wild);
                 }
-                self.mode = Mode::Bestiary(BestiaryScreen::new(false));
+                let mut screen = BestiaryScreen::new(false);
+                if scene == "bestiary_owned" {
+                    screen.select_for_capture("weavil");
+                } else if scene == "bestiary_unknown" {
+                    if let Some((id, _)) = self
+                        .data
+                        .species
+                        .iter()
+                        .find(|(id, _)| !self.session.profile.roster.owns_species(id))
+                    {
+                        screen.select_for_capture(id);
+                    }
+                }
+                self.mode = Mode::Bestiary(screen);
             }
             "ledger" => {
                 let verdicts = [
@@ -192,6 +205,7 @@ impl Game {
                     s.heart_defeated = true;
                     s.verdict = Some(v);
                     s.relapsed = relapsed;
+                    s.invested = id == "the_cradle";
                 }
                 self.mode = Mode::Ledger(LedgerScreen);
             }
