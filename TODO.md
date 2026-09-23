@@ -10,9 +10,7 @@ Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
 - [ ] **SUB-06 — Battle history:** replace permanent RECENT rows with a visible history disclosure; preserve missed-event access, temporary feedback, and urgent state.
 - [ ] **SUB-08 — Bench:** move slot-operation and synergy explanations into first-use guidance/HELP; retain slot prompts, REMOVE, element/synergy labels, and power/strain warnings.
 - [ ] **SUB-09 — Bench mounts:** hide mountless limbs and redundant region labels; keep full anatomy in optional details and distinct region mappings on usable mounts.
-- [ ] **SUB-11 — Settlement header:** show rank only in the ring and scrip beside spending decisions; keep run-wide totals in Codex Status.
 - [ ] **SUB-12 — Settlement details:** put town and duelist biographies behind tap/click details; remove the ring slogan while preserving opponent, eligibility, rewards, stakes, and loss consequences.
-- [ ] **SUB-13 — Supply Post:** replace an empty sell panel with “No unequipped parts to sell”; restore the list when eligible parts exist.
 - [ ] **SUB-14 — Codex Items:** show full descriptions on tap/click selection; retain names, counts, categories, concise effects, and repair costs/eligibility.
 
 ## Interaction and layout verification

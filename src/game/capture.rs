@@ -114,7 +114,18 @@ impl Game {
                 screen.view = SettlementView::Ring;
                 self.mode = Mode::Settlement(screen);
             }
-            "settlement_shop" => {
+            "settlement_hub" => {
+                self.mode = Mode::Settlement(SettlementScreen::new("fernhollow"));
+            }
+            "settlement_shop" | "settlement_shop_empty" => {
+                if scene == "settlement_shop_empty" {
+                    let equipped = self.session.profile.equipped_item_ids();
+                    self.session
+                        .profile
+                        .inventory
+                        .items
+                        .retain(|item| equipped.contains(&item.id));
+                }
                 let mut screen = SettlementScreen::new("fernhollow");
                 screen.view = SettlementView::Shop;
                 self.mode = Mode::Settlement(screen);

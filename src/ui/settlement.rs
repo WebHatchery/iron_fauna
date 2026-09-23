@@ -115,16 +115,22 @@ impl SettlementScreen {
             rect.y + 33.0,
             TextStyle::new(24.0, Color::new(0.88, 0.84, 0.74, 1.0)).params(),
         );
-        draw_ui_text_ex(
-            &format!(
-                "scrip {}   ·   ring rank {}",
-                session.profile.inventory.scrip,
+        let summary = match self.view {
+            SettlementView::Shop => Some(format!("scrip {}", session.profile.inventory.scrip)),
+            SettlementView::Ring => Some(format!(
+                "ring rank {}",
                 duel::current_rank(session, &settlement.id)
-            ),
-            rect.right() - 340.0,
-            rect.y + 33.0,
-            TextStyle::new(17.0, dark::TEXT).params(),
-        );
+            )),
+            _ => None,
+        };
+        if let Some(summary) = summary {
+            draw_ui_text_ex(
+                &summary,
+                rect.right() - 340.0,
+                rect.y + 33.0,
+                TextStyle::new(17.0, dark::TEXT).params(),
+            );
+        }
         if menu_button(
             Rect::new(rect.right() - 120.0, rect.y + 8.0, 106.0, 36.0),
             "Leave",
@@ -334,6 +340,23 @@ impl SettlementScreen {
         self.shop_scroll.draw_scrollbar(view, total_height);
 
         // Sell list: unequipped, intact parts fetch 40% of value.
+        let equipped = session.profile.equipped_item_ids();
+        let available = session
+            .profile
+            .inventory
+            .items
+            .iter()
+            .filter(|item| !equipped.contains(&item.id) && item.is_usable())
+            .count();
+        if available == 0 {
+            draw_ui_text_ex(
+                "No unequipped parts to sell",
+                650.0,
+                112.0,
+                TextStyle::new(18.0, dark::TEXT_DIM).params(),
+            );
+            return;
+        }
         let rect = Rect::new(636.0, 80.0, 626.0, LOGICAL_HEIGHT - 98.0);
         draw_surface_with_title(
             rect,
@@ -343,14 +366,6 @@ impl SettlementScreen {
         );
         let content = rect.inset(14.0);
         let view = Rect::new(content.x, content.y + 30.0, content.w, content.h - 30.0);
-        let equipped = session.profile.equipped_item_ids();
-        let available = session
-            .profile
-            .inventory
-            .items
-            .iter()
-            .filter(|item| !equipped.contains(&item.id) && item.is_usable())
-            .count();
         let total_height = 10.0 + available as f32 * 46.0;
         self.sell_scroll.update_at(view, total_height, mouse);
         let sell_mouse = if self.sell_scroll.absorbs_press() {

@@ -84,7 +84,7 @@ Each phase keeps one decision in front of the player:
 | Exploration | Find the next door, threat, or conversation around the rider | Move and `INTERACT`, with the quest/location line nearby | Codex and run utilities; visible arrows and `INTERACT`/`CONTINUE` work by touch |
 | Battle | Strip the selected enemy and protect the ridden core | Choose a command, weapon, part, or hop in the right-hand order panel | Recent event history stays quiet at the lower left; `PREV`/`NEXT` exposes every enemy |
 | Bench | Decide which selected creature and mount should carry a part | Select a slot, inspect cost/strain, then equip, `REMOVE`, replace, or repair | Live portrait and mount assignments show the loadout; rider progression lives in Codex |
-| Settlement | Choose a useful facility or a safe wager | Open the bench, buy/sell, challenge, or fund the watch beside its cost and warning | Long inventories use bounded views; menu/Codex remain separate navigation |
+| Settlement | Choose a useful facility or a safe wager | Open the bench, buy/sell, challenge, or fund the watch beside its cost and warning | Scrip appears at the Supply Post, rank in the ring, and run totals in Codex Status. Empty selling uses one message; eligible parts restore the bounded list |
 | Codex | Inspect the run, party, quests, equipment, or collection | Tap a gameplay tab or open `BESTIARY`; `RUN & SAVE` is a quiet utility route | Detailed chassis and journal entries are revealed by selection or scrolling |
 | Verdict | Choose what the factory becomes | `PURGE`, `RESEED`, and `BIND` have equal treatment with their consequences beside them | Ledger combines each verdict and regional consequence in one summary; back/return remains visible |
 | Menu | Start or resume the run | `Continue`/`New Game` are the main choices, with load/settings/exit grouped below | Centered title and action column; party and run totals live in Codex. Development battle is debug/capture-only |
@@ -105,6 +105,17 @@ cargo fmt -- --check
 
 ## Screenshot harness
 
+The settlement subtraction batch shows scrip only in the Supply Post and rank
+only in the ring; Codex Status retains run totals. Empty selling has a compact
+message and stocked selling retains its list. Hub, ring, stocked/empty shop,
+and stake-picker captures were reviewed at 1280×720 and 960×540 on this checkout.
+Formatting, strict Clippy, all 16 checks, and Windows/WebGL Preview publishing
+passed. Capture processes exited. The sparse minimum-size stake picker needed
+the wrapper's `-MinBytes 20000` threshold and was visually inspected; it is not
+a blank capture. Capture the stake picker before `settlement_shop_empty`, which
+removes spare parts from the shared capture session. No live pointer or touch
+input was injected; interaction verification remains in TODO.md.
+
 The 2026-09-23 New Game fix enters Fernhollow immediately after creating the
 starter session and clears pending encounters from the previous run. The
 `overworld` capture now dispatches the actual New Game action. Its 1280×720
@@ -122,7 +133,7 @@ Headless scene capture for visual verification (no interactive input required):
 Scenes: `overworld`, `overworld_help`, `fernhollow_quest`, `battle`, `battle_menu`,
 `battle_aim`, `battle_help`, `battle_items`, `battle_juice`, `outfit`,
 `outfit_bare`, `outfit_selected`, `outfit_help`, `settlement`, `settlement_shop`,
-`settlement_stake`, `factory`, `verdict`, `bestiary`, `bestiary_owned`,
+`settlement_hub`, `settlement_shop_empty`, `settlement_stake`, `factory`, `verdict`, `bestiary`, `bestiary_owned`,
 `bestiary_unknown`, `ledger`, `endgame`. Wired
 through the `IRON_FAUNA_CAPTURE_*` env vars from
 `macroquad_toolkit::capture`; captures land in `docs/verification/`.
