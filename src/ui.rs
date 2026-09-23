@@ -4,6 +4,7 @@ pub mod battle;
 pub mod bestiary;
 pub mod codex;
 pub mod creature_art;
+mod details;
 pub mod ledger;
 pub mod outfit;
 pub mod overworld;

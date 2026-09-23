@@ -12,6 +12,9 @@ use macroquad_toolkit::ui::{draw_ui_text_ex, RectExt, VirtualUi};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SettlementAction {
+    InspectTown,
+    InspectDuelist(String),
+    CloseDetails,
     ShowHub,
     ShowShop,
     ShowRing,
@@ -41,10 +44,16 @@ pub enum SettlementView {
 pub struct SettlementScreen {
     pub settlement_id: String,
     pub view: SettlementView,
+    pub(crate) detail: Option<SettlementDetail>,
     shop_scroll: ScrollArea,
     sell_scroll: ScrollArea,
     ring_scroll: ScrollArea,
     stake_scroll: ScrollArea,
+}
+
+pub(crate) enum SettlementDetail {
+    Town,
+    Duelist(String),
 }
 
 impl SettlementScreen {
@@ -52,6 +61,7 @@ impl SettlementScreen {
         Self {
             settlement_id: settlement_id.to_owned(),
             view: SettlementView::Hub,
+            detail: None,
             shop_scroll: ScrollArea::new(),
             sell_scroll: ScrollArea::new(),
             ring_scroll: ScrollArea::new(),
@@ -71,6 +81,22 @@ impl SettlementScreen {
             actions.push(SettlementAction::Leave);
             return actions;
         };
+
+        if let Some(detail) = &self.detail {
+            let content = match detail {
+                SettlementDetail::Town => {
+                    Some((settlement.name.as_str(), settlement.description.as_str()))
+                }
+                SettlementDetail::Duelist(id) => settlement
+                    .duelist(id)
+                    .map(|duelist| (duelist.name.as_str(), duelist.blurb.as_str())),
+            };
+            if content.is_none_or(|(title, body)| super::details::draw_details(title, body, mouse))
+            {
+                actions.push(SettlementAction::CloseDetails);
+            }
+            return actions;
+        }
 
         if is_key_pressed(KeyCode::Escape) {
             actions.push(if self.view == SettlementView::Hub {
@@ -151,16 +177,14 @@ impl SettlementScreen {
         mouse: Vec2,
         actions: &mut Vec<SettlementAction>,
     ) {
-        draw_text_block(
-            &settlement.description,
-            84.0,
-            110.0,
-            700.0,
-            80.0,
-            18.0,
-            6.0,
-            dark::TEXT_DIM,
-        );
+        if menu_button(
+            Rect::new(84.0, 104.0, 240.0, 44.0),
+            &format!("About {}", settlement.name),
+            true,
+            mouse,
+        ) {
+            actions.push(SettlementAction::InspectTown);
+        }
 
         let options: [(&str, &str, SettlementAction); 3] = [
             (
@@ -180,7 +204,7 @@ impl SettlementScreen {
             ),
         ];
         for (i, (label, desc, action)) in options.iter().enumerate() {
-            let rect = Rect::new(84.0, 220.0 + i as f32 * 96.0, 520.0, 78.0);
+            let rect = Rect::new(84.0, 174.0 + i as f32 * 96.0, 520.0, 78.0);
             let hovered = rect.contains_point(mouse);
             draw_surface(
                 rect,
@@ -417,7 +441,7 @@ impl SettlementScreen {
         let rect = Rect::new(18.0, 80.0, LOGICAL_WIDTH - 36.0, LOGICAL_HEIGHT - 98.0);
         draw_surface_with_title(
             rect,
-            Some("Duelling Ring — crack the shell, take the stake, harm nothing"),
+            Some("Duelling Ring"),
             &panel_style(),
             TextStyle::new(16.0, dark::TEXT),
         );
@@ -474,16 +498,24 @@ impl SettlementScreen {
                 )
                 .params(),
             );
-            draw_text_block(
-                &duelist.blurb,
+            draw_ui_text_ex(
+                if duelist.practice {
+                    "Practice: no item at risk."
+                } else {
+                    "Lose the bout and forfeit your ante."
+                },
                 row.x + 14.0,
-                row.y + 34.0,
-                row.w - 260.0,
-                40.0,
-                13.0,
-                4.0,
-                dark::TEXT_DIM,
+                row.y + 46.0,
+                TextStyle::new(13.0, dark::TEXT_DIM).params(),
             );
+            if menu_button(
+                Rect::new(row.right() - 260.0, row.y + 22.0, 118.0, 44.0),
+                "Details",
+                true,
+                ring_mouse,
+            ) {
+                actions.push(SettlementAction::InspectDuelist(duelist.id.clone()));
+            }
             if let Some(stake) = &duelist.stake {
                 let stake_name = data
                     .graftware
@@ -514,7 +546,7 @@ impl SettlementScreen {
                 "No ante"
             };
             if menu_button(
-                Rect::new(row.right() - 130.0, row.y + 24.0, 118.0, 38.0),
+                Rect::new(row.right() - 130.0, row.y + 22.0, 118.0, 44.0),
                 label,
                 can_fight,
                 ring_mouse,

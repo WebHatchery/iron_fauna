@@ -2,6 +2,7 @@
 //! status, corelings, party order, quests, and the journal. A pure view layer
 //! that reads state and returns intents; `game.rs` applies them.
 
+mod items;
 mod tabs;
 
 use crate::data::GameData;
@@ -50,6 +51,8 @@ impl CodexTab {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CodexAction {
+    InspectItem(String),
+    CloseItemDetails,
     Close,
     Show(CodexTab),
     Select(u64),
@@ -75,9 +78,11 @@ pub struct CodexScreen {
     pub tab: CodexTab,
     /// Currently inspected coreling (Corelings tab).
     pub selected: Option<u64>,
+    pub(crate) selected_item: Option<String>,
     /// Set when opened from a settlement, so closing returns there.
     pub return_settlement: Option<String>,
     scroll: ScrollArea,
+    item_scroll: ScrollArea,
 }
 
 impl CodexScreen {
@@ -85,8 +90,10 @@ impl CodexScreen {
         Self {
             tab: CodexTab::Status,
             selected: session.profile.roster.party.first().copied(),
+            selected_item: None,
             return_settlement,
             scroll: ScrollArea::new(),
+            item_scroll: ScrollArea::new(),
         }
     }
 
@@ -99,6 +106,15 @@ impl CodexScreen {
         let mut actions = Vec::new();
         let mouse = ui.mouse_position();
         clear_background(Color::new(0.05, 0.055, 0.07, 1.0));
+
+        if let Some(id) = &self.selected_item {
+            if data.items.get(id).is_none_or(|item| {
+                super::details::draw_details(&item.name, &item.description, mouse)
+            }) {
+                actions.push(CodexAction::CloseItemDetails);
+            }
+            return actions;
+        }
 
         if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Tab) {
             actions.push(CodexAction::Close);
@@ -152,7 +168,9 @@ impl CodexScreen {
                 tabs::corelings(self, data, session, content, content_mouse, &mut actions)
             }
             CodexTab::Party => tabs::party(data, session, content, content_mouse, &mut actions),
-            CodexTab::Items => tabs::items(data, session, content, content_mouse, &mut actions),
+            CodexTab::Items => {
+                items::draw(self, data, session, content, content_mouse, &mut actions)
+            }
             CodexTab::Equipment => tabs::equipment(
                 data,
                 session,
@@ -190,7 +208,7 @@ impl CodexScreen {
                     + session.profile.roster.party.len() as f32 * 52.0
                     + session.profile.roster.stored().count() as f32 * 46.0
             }
-            CodexTab::Items => 160.0 + session.profile.inventory.consumables.len() as f32 * 44.0,
+            CodexTab::Items => view_height,
             CodexTab::Equipment => {
                 120.0
                     + session

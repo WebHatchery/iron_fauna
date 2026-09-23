@@ -84,8 +84,8 @@ Each phase keeps one decision in front of the player:
 | Exploration | Find the next door, threat, or conversation around the rider | Move and `INTERACT`, with the quest/location line nearby | Codex and run utilities; visible arrows and `INTERACT`/`CONTINUE` work by touch |
 | Battle | Strip the selected enemy and protect the ridden core | Choose a command, weapon, part, or hop in the right-hand order panel | Recent event history stays quiet at the lower left; `PREV`/`NEXT` exposes every enemy |
 | Bench | Decide which selected creature and mount should carry a part | Select a slot, inspect cost/strain, then equip, `REMOVE`, replace, or repair | Live portrait and mount assignments show the loadout; rider progression lives in Codex |
-| Settlement | Choose a useful facility or a safe wager | Open the bench, buy/sell, challenge, or fund the watch beside its cost and warning | Scrip appears at the Supply Post, rank in the ring, and run totals in Codex Status. Empty selling uses one message; eligible parts restore the bounded list |
-| Codex | Inspect the run, party, quests, equipment, or collection | Tap a gameplay tab or open `BESTIARY`; `RUN & SAVE` is a quiet utility route | Detailed chassis and journal entries are revealed by selection or scrolling |
+| Settlement | Choose a useful facility or a safe wager | Open the bench, buy/sell, challenge, or fund the watch beside its cost and warning | About town and duelist Details open biographies with a Back control; rank, reward, ante, and loss consequences remain in the ring |
+| Codex | Inspect the run, party, quests, equipment, or collection | Tap a gameplay tab or open `BESTIARY`; `RUN & SAVE` is a quiet utility route | Items retain counts, categories, and numeric effects in a scrollable list; Details opens full prose, while field repair remains visible below the list |
 | Verdict | Choose what the factory becomes | `PURGE`, `RESEED`, and `BIND` have equal treatment with their consequences beside them | Ledger combines each verdict and regional consequence in one summary; back/return remains visible |
 | Menu | Start or resume the run | `Continue`/`New Game` are the main choices, with load/settings/exit grouped below | Centered title and action column; party and run totals live in Codex. Development battle is debug/capture-only |
 
@@ -104,6 +104,24 @@ cargo fmt -- --check
 ```
 
 ## Screenshot harness
+
+The biography/item disclosure pass adds About town and duelist/item Details
+views with Back and Escape dismissal. These views replace the underlying
+interactive screen while open. Ring rank, rewards, stakes, and loss consequences
+remain in the list. Items show numeric effects, bounded scrolling, and a fixed
+field-repair action stating the one-kit cost.
+
+Hub, ring, town/duelist details, Items, all seven supplies with a damaged graft,
+item details, and an empty bag were reviewed at 1280×720 and 960×540. Matching
+captures are stored directly in `docs/verification/`. Formatting, strict Clippy,
+all 16 checks including the source-size gate, and Windows/WebGL Preview publishing
+passed; capture processes exited. Sparse detail captures use `-MinBytes 20000`.
+Chrome automation clicked New Game successfully on a 1200×675 published canvas,
+but subsequent CODEX clicks and focused Tab input produced no visible transition.
+Detail open/back, dense scrolling/repair, physical touch, and resize interactions
+therefore remain unverified under UI-11; native captures only verify rendering.
+Additional capture scenes: `settlement_town_details`, `settlement_details`,
+`codex_items_dense`, `codex_item_details`, and `codex_items_empty`.
 
 The target-summary pass combines Strike, enemy identity, and limb/core state
 while aiming; other command screens keep the standalone target summary.

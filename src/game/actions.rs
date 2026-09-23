@@ -125,6 +125,13 @@ impl Game {
         };
         let settlement_id = screen.settlement_id.clone();
         match action {
+            SettlementAction::InspectTown => {
+                screen.detail = Some(crate::ui::settlement::SettlementDetail::Town)
+            }
+            SettlementAction::InspectDuelist(id) => {
+                screen.detail = Some(crate::ui::settlement::SettlementDetail::Duelist(id))
+            }
+            SettlementAction::CloseDetails => screen.detail = None,
             SettlementAction::ShowHub => screen.view = SettlementView::Hub,
             SettlementAction::ShowShop => screen.view = SettlementView::Shop,
             SettlementAction::ShowRing => screen.view = SettlementView::Ring,
@@ -240,6 +247,8 @@ impl Game {
                 }
             }
             CodexAction::Show(tab) => screen.tab = tab,
+            CodexAction::InspectItem(id) => screen.selected_item = Some(id),
+            CodexAction::CloseItemDetails => screen.selected_item = None,
             CodexAction::Select(id) => screen.selected = Some(id),
             CodexAction::MoveUp(id) => {
                 self.session.profile.roster.move_in_party(id, -1);

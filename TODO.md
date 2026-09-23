@@ -9,10 +9,8 @@ Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
 - [ ] **SUB-06 — Battle history:** replace permanent RECENT rows with a visible history disclosure; preserve missed-event access, temporary feedback, and urgent state.
 - [ ] **SUB-08 — Bench:** move slot-operation and synergy explanations into first-use guidance/HELP; retain slot prompts, REMOVE, element/synergy labels, and power/strain warnings.
 - [ ] **SUB-09 — Bench mounts:** hide mountless limbs and redundant region labels; keep full anatomy in optional details and distinct region mappings on usable mounts.
-- [ ] **SUB-12 — Settlement details:** put town and duelist biographies behind tap/click details; remove the ring slogan while preserving opponent, eligibility, rewards, stakes, and loss consequences.
-- [ ] **SUB-14 — Codex Items:** show full descriptions on tap/click selection; retain names, counts, categories, concise effects, and repair costs/eligibility.
 
 ## Interaction and layout verification
 
 - [ ] **UI-09 — HELP:** verify one open/close per tap without forwarding releases in exploration, battle, and bench; check first-use and returning-player wording on a live touch surface.
-- [ ] **UI-11 — Live review:** verify normal/minimum canvases, resize with menus open, long dialogue, outcomes, dense collections, and save/load recovery on this checkout. Replace captures in `docs/verification/` and record the actual input path; screenshots alone do not verify touch behavior.
+- [ ] **UI-11 — Live review:** investigate browser CODEX/navigation clicks producing no transition after New Game. Then verify detail open/back, dense-item scrolling/repair, exposed-core targeting, resize with menus open, long dialogue, outcomes, and save/load at normal/minimum canvases. Replace evidence in `docs/verification/` and record the input path; screenshots alone do not verify touch.

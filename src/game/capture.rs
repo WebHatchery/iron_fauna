@@ -115,13 +115,22 @@ impl Game {
                 screen.force_help_capture();
                 self.mode = Mode::Outfit(screen);
             }
-            "settlement" => {
+            "settlement" | "settlement_details" => {
                 let mut screen = SettlementScreen::new("fernhollow");
                 screen.view = SettlementView::Ring;
+                if scene == "settlement_details" {
+                    screen.detail = Some(crate::ui::settlement::SettlementDetail::Duelist(
+                        "bruk".to_owned(),
+                    ));
+                }
                 self.mode = Mode::Settlement(screen);
             }
-            "settlement_hub" => {
-                self.mode = Mode::Settlement(SettlementScreen::new("fernhollow"));
+            "settlement_hub" | "settlement_town_details" => {
+                let mut screen = SettlementScreen::new("fernhollow");
+                if scene == "settlement_town_details" {
+                    screen.detail = Some(crate::ui::settlement::SettlementDetail::Town);
+                }
+                self.mode = Mode::Settlement(screen);
             }
             "settlement_shop" | "settlement_shop_empty" => {
                 if scene == "settlement_shop_empty" {
@@ -171,6 +180,23 @@ impl Game {
             "codex_corelings" => self.codex_scene(crate::ui::codex::CodexTab::Corelings, None),
             "codex_party" => self.codex_scene(crate::ui::codex::CodexTab::Party, None),
             "codex_items" => self.codex_scene(crate::ui::codex::CodexTab::Items, None),
+            "codex_items_dense" | "codex_item_details" | "codex_items_empty" => {
+                self.codex_scene(crate::ui::codex::CodexTab::Items, None);
+                self.session.profile.inventory.consumables.clear();
+                if scene != "codex_items_empty" {
+                    for (id, _) in self.data.items.iter() {
+                        self.session.profile.inventory.add_consumable(id, 12);
+                    }
+                    if let Some(item) = self.session.profile.inventory.items.first_mut() {
+                        item.condition = crate::model::inventory::GraftCondition::Damaged;
+                    }
+                }
+                if scene == "codex_item_details" {
+                    if let Mode::Codex(screen) = &mut self.mode {
+                        screen.selected_item = Some("incendiary_rounds".to_owned());
+                    }
+                }
+            }
             "codex_equipment" => {
                 self.codex_scene(crate::ui::codex::CodexTab::Equipment, Some("fernhollow"))
             }
