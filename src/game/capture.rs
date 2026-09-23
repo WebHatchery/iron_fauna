@@ -20,8 +20,7 @@ impl Game {
     pub fn begin_capture_scene(&mut self, scene: &str) {
         match scene {
             "overworld" => {
-                self.return_to = ReturnTo::Overworld;
-                self.mode = Mode::Overworld(Box::new(OverworldScreen::new(&self.session)));
+                self.apply_action(crate::ui::UiAction::NewGame);
             }
             "overworld_help" => {
                 self.return_to = ReturnTo::Overworld;

@@ -105,6 +105,14 @@ cargo fmt -- --check
 
 ## Screenshot harness
 
+The 2026-09-23 New Game fix enters Fernhollow immediately after creating the
+starter session and clears pending encounters from the previous run. The
+`overworld` capture now dispatches the actual New Game action. Its 1280×720
+and 960×540 captures were reviewed, and clicking New Game in the published
+browser Preview opened Fernhollow successfully. Physical touch input was not
+tested. Formatting, strict Clippy, all 16 checks, and Windows/WebGL Preview
+publishing passed; both capture processes exited.
+
 Headless scene capture for visual verification (no interactive input required):
 
 ```powershell

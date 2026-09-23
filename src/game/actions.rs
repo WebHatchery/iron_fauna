@@ -22,6 +22,10 @@ impl Game {
         match action {
             UiAction::NewGame => {
                 self.session = GameSession::new_game(&self.data);
+                self.pending_duel = None;
+                self.pending_boss = None;
+                self.return_to = ReturnTo::Overworld;
+                self.resume();
                 self.notifications.info("A new rider takes the road");
             }
             UiAction::EnterWorld => {
