@@ -122,13 +122,22 @@ impl BattleScreen {
     pub(super) fn menu_rect(&self, row_count: usize, has_hint: bool) -> macroquad::prelude::Rect {
         let visible = row_count.clamp(1, Self::MENU_MAX_ROWS);
         let hint_height = if has_hint { 28.0 } else { 0.0 };
-        let height = 18.0 + 44.0 + visible as f32 * Self::MENU_ROW_HEIGHT + hint_height + 58.0;
+        let height =
+            self.menu_rows_top() + visible as f32 * Self::MENU_ROW_HEIGHT + hint_height + 58.0;
         macroquad::prelude::Rect::new(
             crate::ui::LOGICAL_WIDTH - 460.0,
             86.0,
             436.0,
             height.min(crate::ui::LOGICAL_HEIGHT - 104.0),
         )
+    }
+
+    pub(super) fn menu_rows_top(&self) -> f32 {
+        if self.menu.screen == Screen::Target {
+            98.0
+        } else {
+            50.0
+        }
     }
 
     pub(super) fn visible_row_range(&self, row_count: usize) -> std::ops::Range<usize> {
@@ -163,8 +172,8 @@ impl BattleScreen {
         rect: macroquad::prelude::Rect,
     ) -> [macroquad::prelude::Rect; 2] {
         [
-            macroquad::prelude::Rect::new(rect.right() - 224.0, rect.y + 10.0, 100.0, 34.0),
-            macroquad::prelude::Rect::new(rect.right() - 116.0, rect.y + 10.0, 104.0, 34.0),
+            macroquad::prelude::Rect::new(rect.x + 12.0, rect.y + 44.0, 196.0, 44.0),
+            macroquad::prelude::Rect::new(rect.x + 220.0, rect.y + 44.0, 204.0, 44.0),
         ]
     }
     // ------------------------------------------------------------------

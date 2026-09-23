@@ -24,7 +24,7 @@ impl BattleScreen {
             rect.y + 30.0,
             TextStyle::new(18.0, Color::new(0.85, 0.92, 0.98, 1.0)).params(),
         );
-        let mut y = rect.y + 54.0;
+        let mut y = rect.y + self.menu_rows_top() + 26.0;
         let range = self.visible_row_range(rows.len());
         if rows.is_empty() {
             draw_ui_text_ex(
@@ -40,7 +40,7 @@ impl BattleScreen {
             if selected {
                 draw_rectangle(
                     rect.x + 8.0,
-                    y - 18.0,
+                    y - 26.0,
                     rect.w - 16.0,
                     Self::MENU_ROW_HEIGHT - 2.0,
                     Color::new(0.2, 0.32, 0.42, 0.9),
@@ -65,7 +65,7 @@ impl BattleScreen {
             draw_ui_text_ex(
                 "▲ more",
                 rect.right() - 78.0,
-                rect.y + 30.0,
+                rect.y + self.menu_rows_top() - 4.0,
                 TextStyle::new(12.0, dark::TEXT_DIM).params(),
             );
         }
@@ -137,19 +137,13 @@ impl BattleScreen {
                 )
             }
             Screen::Target => {
-                let tname = self
-                    .battle
-                    .units
-                    .get(self.target)
-                    .map(|u| u.spec_name.clone())
-                    .unwrap_or_default();
                 let rows = self
                     .part_list()
                     .into_iter()
                     .map(|p| (self.part_label(data, p), true))
                     .collect();
                 (
-                    format!("Strike {} —", tname),
+                    self.target_summary("Strike"),
                     rows,
                     self.menu.part_cursor,
                     Some("PREV/NEXT enemy · tap a part, then SELECT · BACK returns".to_owned()),

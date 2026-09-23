@@ -57,7 +57,7 @@ impl BattleScreen {
         range.enumerate().find_map(|(visible, row_index)| {
             let row = Rect::new(
                 rect.x + 8.0,
-                rect.y + 50.0 + visible as f32 * Self::MENU_ROW_HEIGHT,
+                rect.y + self.menu_rows_top() + visible as f32 * Self::MENU_ROW_HEIGHT,
                 rect.w - 16.0,
                 Self::MENU_ROW_HEIGHT,
             );

@@ -105,6 +105,15 @@ cargo fmt -- --check
 
 ## Screenshot harness
 
+The target-summary pass combines Strike, enemy identity, and limb/core state
+while aiming; other command screens keep the standalone target summary.
+PREV/NEXT has its own row, and command row highlights share their vertical
+origin with pointer hit areas. Aiming, commands, and items were captured and
+reviewed at 1280×720 and 960×540. Formatting, strict Clippy, the 800-line source
+check, and Windows/WebGL Preview publishing passed. Capture processes exited.
+No gameplay tests were repeated for this layout-only batch. Live touch,
+exposed-core targeting, and resize interaction remain part of UI-11.
+
 The header-overlap follow-up gives the Codex hint its own space after the title
 and moves bench scrip clear of HELP. Codex and selected-bench captures at both
 supported sizes show separate text and controls, including `i64::MAX` scrip.

@@ -2,7 +2,7 @@
 //! target readout, the combat log, and the pause/outcome banners. The command
 //! menu itself lives in `menu.rs`.
 
-use super::{BattleScreen, LOG_LINES};
+use super::{BattleScreen, Screen, LOG_LINES};
 use crate::combat::{BattleOutcome, Side};
 use crate::data::GameData;
 use crate::ui::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
@@ -56,21 +56,34 @@ impl BattleScreen {
 
         // Target readout stays in the command-side column, beside the menu's
         // target choice, so it never competes with the pause utility.
+        if !(self.menu.open && self.menu.screen == Screen::Target) {
+            self.draw_target_summary();
+        }
+    }
+
+    fn draw_target_summary(&self) {
         if let Some(t) = self.battle.units.get(self.target) {
             if t.side == Side::Enemy {
-                let state = if t.core_exposed() {
-                    "CORE EXPOSED".to_owned()
-                } else {
-                    format!("{} limbs left", t.intact_limbs().len())
-                };
                 draw_ui_text_ex(
-                    &format!("target: {} — {}", t.spec_name, state),
+                    &self.target_summary("Target:"),
                     LOGICAL_WIDTH - 440.0,
                     72.0,
                     TextStyle::new(16.0, Color::new(0.95, 0.75, 0.7, 1.0)).params(),
                 );
             }
         }
+    }
+
+    pub(super) fn target_summary(&self, heading: &str) -> String {
+        let Some(target) = self.battle.units.get(self.target) else {
+            return heading.to_owned();
+        };
+        let state = if target.core_exposed() {
+            "CORE EXPOSED".to_owned()
+        } else {
+            format!("{} limbs left", target.intact_limbs().len())
+        };
+        format!("{} {} — {}", heading, target.spec_name, state)
     }
 
     /// The rider perches on the ridden creature's head (`combat.md` §2.2) — a

@@ -6,7 +6,6 @@ Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
 
 - [ ] **SUB-02 — Exploration:** dismiss the permanent HELP hint after first-use guidance; preserve HELP and movement/interaction controls.
 - [ ] **SUB-03 — Battle commands:** move repeated row/SELECT/BACK instructions into first-use guidance and HELP; retain visible controls and forced-hop warnings.
-- [ ] **SUB-05 — Battle targets:** combine target name, limb/core state, and Strike heading while aiming; keep the field marker and restore the standalone summary outside aiming.
 - [ ] **SUB-06 — Battle history:** replace permanent RECENT rows with a visible history disclosure; preserve missed-event access, temporary feedback, and urgent state.
 - [ ] **SUB-08 — Bench:** move slot-operation and synergy explanations into first-use guidance/HELP; retain slot prompts, REMOVE, element/synergy labels, and power/strain warnings.
 - [ ] **SUB-09 — Bench mounts:** hide mountless limbs and redundant region labels; keep full anatomy in optional details and distinct region mappings on usable mounts.
