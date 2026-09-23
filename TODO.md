@@ -17,4 +17,3 @@ Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
 
 - [ ] **UI-09 — HELP:** verify one open/close per tap without forwarding releases in exploration, battle, and bench; check first-use and returning-player wording on a live touch surface.
 - [ ] **UI-11 — Live review:** verify normal/minimum canvases, resize with menus open, long dialogue, outcomes, dense collections, and save/load recovery on this checkout. Replace captures in `docs/verification/` and record the actual input path; screenshots alone do not verify touch behavior.
-- [ ] **UI-12 — Header overlaps:** reflow the Codex control hint away from CLOSE CODEX and the bench scrip total away from HELP; check normal/minimum canvases and large totals.

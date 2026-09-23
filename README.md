@@ -105,6 +105,17 @@ cargo fmt -- --check
 
 ## Screenshot harness
 
+The header-overlap follow-up gives the Codex hint its own space after the title
+and moves bench scrip clear of HELP. Codex and selected-bench captures at both
+supported sizes show separate text and controls, including `i64::MAX` scrip.
+The capture hook accepts a `_960x540` scene suffix so minimum-size evidence can
+be written directly to its stable filename. Pass `-WindowWidth 960 -WindowHeight 540`
+to the shared wrapper to select that actual canvas size.
+The `outfit_large_scrip` scene exercises the largest balance. Formatting,
+strict Clippy and the source-size gate passed; gameplay tests were not repeated
+for these text-position changes. Windows/WebGL Preview publishing passed and
+both capture processes exited. Live touch and resize checks remain open.
+
 The settlement subtraction batch shows scrip only in the Supply Post and rank
 only in the ring; Codex Status retains run totals. Empty selling has a compact
 message and stocked selling retains its list. Hub, ring, stocked/empty shop,
@@ -153,7 +164,7 @@ Captures replace the corresponding `ui_menu`, `ui_codex_equipment`, and
 `ui_codex_system` evidence, with `_960x540` variants. Clippy, all 16 checks
 (including the source-size gate), and Windows/WebGL Preview publishing passed.
 These are rendered-state checks; live touch, save/load and resize interactions
-remain outstanding. The Codex header hint still overlaps CLOSE CODEX.
+remain outstanding. The Codex header overlap was fixed in the later follow-up.
 
 The second subtraction chunk reviewed equipped, selected-slot, and bare bench
 states; battle aiming; unselected, owned-selected, and unknown-selected bestiary
@@ -166,7 +177,7 @@ REMOVE, unknown-species text, and the closing reflection remain visible.
 Formatting, strict Clippy, all 16 checks, and Windows/WebGL Preview publishing
 passed as a grouped validation.
 Capture processes exited; no live pointer/touch input was injected. Existing
-bench scrip/HELP and Codex header overlaps remain actionable in TODO.md.
+bench scrip/HELP and Codex header overlaps were fixed in the later follow-up.
 
 ## Design documents
 

@@ -17,7 +17,10 @@ use crate::ui::verdict::{FactoryScreenKind, VerdictScreen};
 
 impl Game {
     /// Seeds a named state for the headless screenshot harness.
-    pub fn begin_capture_scene(&mut self, scene: &str) {
+    pub fn begin_capture_scene(&mut self, scene_name: &str) {
+        // Keep minimum-size evidence at stable filenames without moving captures.
+        // The wrapper's window arguments still select the actual canvas size.
+        let scene = scene_name.strip_suffix("_960x540").unwrap_or(scene_name);
         match scene {
             "overworld" => {
                 self.apply_action(crate::ui::UiAction::NewGame);
@@ -94,7 +97,10 @@ impl Game {
                     ..Default::default()
                 });
             }
-            "outfit_selected" => {
+            "outfit_selected" | "outfit_large_scrip" => {
+                if scene == "outfit_large_scrip" {
+                    self.session.profile.inventory.scrip = i64::MAX;
+                }
                 self.mode = Mode::Outfit(OutfitScreen {
                     selected: self.session.profile.roster.party.first().copied(),
                     selected_slot: Some(("foreleg_l".to_owned(), 0)),

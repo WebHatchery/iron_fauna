@@ -220,7 +220,7 @@ impl CodexScreen {
         );
         draw_ui_text_ex(
             control_hint,
-            LOGICAL_WIDTH - 470.0,
+            190.0,
             44.0,
             TextStyle::new(15.0, dark::TEXT_DIM).params(),
         );

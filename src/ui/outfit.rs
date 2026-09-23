@@ -125,7 +125,7 @@ impl OutfitScreen {
         );
         draw_ui_text_ex(
             &format!("scrip {}", session.profile.inventory.scrip),
-            rect.right() - 300.0,
+            rect.right() - 500.0,
             rect.y + 33.0,
             TextStyle::new(18.0, dark::TEXT).params(),
         );
