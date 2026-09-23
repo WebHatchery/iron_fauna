@@ -4,7 +4,6 @@
 
 Audit and retention decisions: [UI subtraction audit](docs/ui_subtraction_audit.md).
 
-- [ ] **SUB-01 — Title menu:** remove the Traveling Party panel and run-stat strip; chassis stats, bond, inventory totals, and duplicate scrip/battle counts do not support starting or resuming. Keep their existing Codex/bench homes.
 - [ ] **SUB-02 — Exploration:** dismiss the permanent “Touch HELP…” strip after first-use guidance; the visible HELP control already provides the route. Keep instructions in HELP and retain movement/interaction controls.
 - [ ] **SUB-03 — Battle commands:** move repeated row/SELECT/BACK instructions into first-use guidance and HELP; retain visible controls and the contextual forced-hop warning so subtraction does not hide the input sequence or urgent recovery.
 - [ ] **SUB-04 — Battle HUD:** remove the elapsed-seconds counter; it is not an action deadline. Keep pace, costs, and actual cooldowns beside the decisions they affect.
@@ -18,8 +17,6 @@ Audit and retention decisions: [UI subtraction audit](docs/ui_subtraction_audit.
 - [ ] **SUB-12 — Settlement hub/ring:** move the town description and duelist biography paragraphs to tap/click details, and remove the ring heading's slogan. Keep facility-purpose labels, opponent identity, eligibility, rewards, stakes, and loss-relevant information visible before committing.
 - [ ] **SUB-13 — Supply Post:** hide the full sell panel when no eligible parts exist; replace it with a compact “No unequipped parts to sell” state and restore the list when applicable. An empty full-height container supports no transaction.
 - [ ] **SUB-14 — Codex Items:** move full item-description paragraphs into tap/click selection details; retain names, counts, categories, concise effects, and repair costs/eligibility before use. Flavour prose is not needed across every row at once.
-- [ ] **SUB-15 — Codex Equipment at settlements:** remove the two explanatory paragraphs surrounding “Open Grafting Bench”; the labelled action already explains the destination. Retain the road-only restriction/repair route where it affects available actions.
-- [ ] **SUB-16 — Codex RUN & SAVE:** remove duplicated steps/battles tallies; retain their Status home. Save/load/exit controls and the unsaved-exit warning are the relevant information here.
 - [ ] **SUB-17 — Bestiary:** show the chassis/grafted preview only for the inspected owned species; remove its first-owned fallback when nothing or an unknown species is selected. Retain a concise tap-to-inspect prompt instead of the catch/free tutorial and preserve the unknown-species state.
 - [ ] **SUB-18 — Ending ledger:** merge verdict and regional mood into one line per region; two separated statements repeat the outcome. Preserve both the original choice and distinct watched/relapsed consequences, plus the closing reflection.
 
@@ -27,3 +24,5 @@ Audit and retention decisions: [UI subtraction audit](docs/ui_subtraction_audit.
 
 - [ ] **UI-09 — HELP touch route:** verify exploration, battle, and bench HELP open/close exactly once per tap without forwarding that release; check first-use and returning-player wording on a live touch surface.
 - [ ] **UI-11 — Live interaction sign-off:** verify normal/minimum canvases, resize with menus/inspectors open, long dialogue, outcomes, dense collections, and save/load recovery on the actual checkout. Replace applicable captures directly in `docs/verification/` and record the actual input path; existing screenshots do not establish current live-touch behavior.
+
+- [ ] **UI-12 — Codex header:** remove or reflow the control hint so CLOSE CODEX does not obscure it at normal or minimum canvas sizes.

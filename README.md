@@ -87,7 +87,7 @@ Each phase keeps one decision in front of the player:
 | Settlement | Choose a useful facility or a safe wager | Open the bench, buy/sell, challenge, or fund the watch beside its cost and warning | Long inventories use bounded views; menu/Codex remain separate navigation |
 | Codex | Inspect the run, party, quests, equipment, or collection | Tap a gameplay tab or open `BESTIARY`; `RUN & SAVE` is a quiet utility route | Detailed chassis and journal entries are revealed by selection or scrolling |
 | Verdict | Choose what the factory becomes | `PURGE`, `RESEED`, and `BIND` have equal treatment with their consequences beside them | World ledger appears after the final verdict; back/return remains visible |
-| Menu | Start or resume the run | `Continue`/`New Game` are the main choices, with load/settings/exit grouped below | Development battle is debug/capture-only and hidden from release builds |
+| Menu | Start or resume the run | `Continue`/`New Game` are the main choices, with load/settings/exit grouped below | Centered title and action column; party and run totals live in Codex. Development battle is debug/capture-only |
 
 Normal and minimum-size reviews cover 1280×720 and 960×540 actual canvases;
 640×360 and 390×844 are below the support contract and are checked for the
@@ -126,6 +126,14 @@ overlays, Codex navigation, collection silhouettes, verdict choices, and the
 ending ledger. Native/browser touch execution remains to be repeated on a live
 surface; the current evidence proves rendered geometry and code-level release
 handling, not a physical finger trace.
+
+The 2026-09-23 subtraction pass verified the centered title menu and simplified
+Codex Equipment / RUN & SAVE at 1280×720 and 960×540 using the actual checkout.
+Captures replace the corresponding `ui_menu`, `ui_codex_equipment`, and
+`ui_codex_system` evidence, with `_960x540` variants. Clippy, all 16 checks
+(including the source-size gate), and Windows/WebGL Preview publishing passed.
+These are rendered-state checks; live touch, save/load and resize interactions
+remain outstanding. The Codex header hint still overlaps CLOSE CODEX.
 
 ## Design documents
 

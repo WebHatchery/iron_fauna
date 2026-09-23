@@ -163,7 +163,7 @@ impl CodexScreen {
             ),
             CodexTab::Quests => tabs::quests(data, session, content),
             CodexTab::Journal => tabs::journal(data, session, content),
-            CodexTab::System => tabs::system(session, content, content_mouse, &mut actions),
+            CodexTab::System => tabs::system(content, content_mouse, &mut actions),
         }
         // Macroquad's immediate renderer has no scissor rectangle. Paint the
         // body margins back over scrolled content, then keep a visible drag

@@ -397,8 +397,6 @@ impl Game {
         match &mut self.mode {
             Mode::Menu => {
                 let ctx = MenuContext {
-                    data: &self.data,
-                    session: &self.session,
                     save_exists: self.save_exists,
                     ui: &virtual_ui,
                 };

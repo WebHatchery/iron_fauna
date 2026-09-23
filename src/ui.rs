@@ -13,8 +13,6 @@ pub mod skin;
 pub mod verdict;
 
 use crate::data::species::Element;
-use crate::data::GameData;
-use crate::state::GameSession;
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::{
@@ -105,8 +103,6 @@ pub fn element_color(element: Element) -> Color {
 }
 
 pub struct MenuContext<'a> {
-    pub data: &'a GameData,
-    pub session: &'a GameSession,
     pub save_exists: bool,
     pub ui: &'a VirtualUi,
 }
@@ -117,34 +113,20 @@ pub fn draw_main_menu(ctx: &MenuContext<'_>) -> Vec<UiAction> {
 
     // Title block — a skinned banner behind the wordmark when available.
     if skin::available() {
-        skin::banner(Rect::new(72.0, 96.0, 460.0, 76.0), "IRON FAUNA", 52.0);
+        skin::banner(Rect::new(410.0, 96.0, 460.0, 76.0), "IRON FAUNA", 52.0);
     } else {
         draw_ui_text_ex(
             "IRON FAUNA",
-            80.0,
+            418.0,
             160.0,
             TextStyle::new(64.0, Color::new(0.85, 0.88, 0.92, 1.0)).params(),
         );
     }
     draw_ui_text_ex(
         "hold the line. mind what it costs.",
-        84.0,
+        422.0,
         200.0,
         TextStyle::new(20.0, dark::TEXT_DIM).params(),
-    );
-
-    let stats = format!(
-        "party {}/{} slots   ·   scrip {}   ·   {} battles",
-        ctx.session.profile.roster.slots_used(ctx.data),
-        ctx.data.balance.party_slot_budget,
-        ctx.session.profile.inventory.scrip,
-        ctx.session.battles_fought,
-    );
-    draw_ui_text_ex(
-        &stats,
-        84.0,
-        240.0,
-        TextStyle::new(16.0, dark::TEXT_DIM).params(),
     );
 
     let mut buttons = vec![
@@ -163,68 +145,18 @@ pub fn draw_main_menu(ctx: &MenuContext<'_>) -> Vec<UiAction> {
     // A skinned panel frames the button column when the sprite skin is loaded.
     if skin::available() {
         skin::panel(Rect::new(
-            68.0,
-            270.0,
-            312.0,
+            410.0,
+            246.0,
+            460.0,
             buttons.len() as f32 * 46.0 + 20.0,
         ));
     }
     for (i, (label, action, enabled)) in buttons.iter().enumerate() {
-        let rect = Rect::new(84.0, 282.0 + i as f32 * 46.0, 280.0, 38.0);
+        let rect = Rect::new(426.0, 258.0 + i as f32 * 46.0, 428.0, 38.0);
         if menu_button(rect, label, *enabled, mouse) {
             actions.push(action.clone());
         }
     }
-
-    // Party summary panel.
-    let panel = Rect::new(520.0, 290.0, 660.0, 330.0);
-    let style = SurfaceStyle::new(Color::new(0.08, 0.085, 0.105, 0.97))
-        .with_border(1.0, Color::new(0.38, 0.45, 0.58, 0.65))
-        .with_header(38.0, Color::new(0.105, 0.12, 0.15, 1.0))
-        .with_header_divider(1.0, Color::new(0.38, 0.45, 0.58, 0.4));
-    draw_surface_with_title(
-        panel,
-        Some("Traveling Party"),
-        &style,
-        TextStyle::new(17.0, dark::TEXT),
-    );
-    let content = panel.inset(18.0);
-    let mut y = content.y + 44.0;
-    for creature in ctx.session.profile.roster.party_members() {
-        let species = creature.species(ctx.data);
-        draw_circle(
-            content.x + 12.0,
-            y - 6.0,
-            9.0,
-            element_color(species.element),
-        );
-        draw_ui_text_ex(
-            &format!(
-                "{}  ·  {}  {}  ·  Power {}  Speed {}  ·  bond {:.1}",
-                creature.display_name(ctx.data),
-                species.size.display_name(),
-                species.archetype.display_name(),
-                species.power,
-                species.speed,
-                creature.bond,
-            ),
-            content.x + 32.0,
-            y,
-            TextStyle::new(16.0, dark::TEXT).params(),
-        );
-        y += 30.0;
-    }
-    draw_ui_text_ex(
-        &format!(
-            "scrip: {}   ·   parts owned: {}   ·   battles: {}",
-            ctx.session.profile.inventory.scrip,
-            ctx.session.profile.inventory.items.len(),
-            ctx.session.battles_fought,
-        ),
-        content.x,
-        content.bottom() - 14.0,
-        TextStyle::new(15.0, dark::TEXT_DIM).params(),
-    );
 
     actions
 }

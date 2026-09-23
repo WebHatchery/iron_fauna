@@ -482,28 +482,14 @@ pub(super) fn equipment(
     actions: &mut Vec<CodexAction>,
 ) {
     if at_settlement {
-        text(
-            "You're at a settlement — the full grafting bench is open.",
-            c.x,
-            c.y + 8.0,
-            16.0,
-            dark::TEXT,
-        );
         if menu_button(
-            Rect::new(c.x, c.y + 40.0, 340.0, 44.0),
+            Rect::new(c.x, c.y, 340.0, 44.0),
             "Open Grafting Bench",
             true,
             mouse,
         ) {
             actions.push(CodexAction::OpenBench);
         }
-        text(
-            "Mount and swap graftware, repair parts, and rearrange the party.",
-            c.x,
-            c.y + 104.0,
-            14.0,
-            dark::TEXT_DIM,
-        );
         return;
     }
 
@@ -629,21 +615,10 @@ pub(super) fn quests(data: &GameData, session: &GameSession, c: Rect) {
 
 /// Save / load / quit — the in-game system menu. The title screen owns fresh
 /// starts and settings; this is where an active run is written or abandoned.
-pub(super) fn system(session: &GameSession, c: Rect, mouse: Vec2, actions: &mut Vec<CodexAction>) {
-    text(
-        &format!(
-            "This run  ·  {} steps travelled  ·  {} battles fought",
-            session.steps, session.battles_fought
-        ),
-        c.x,
-        c.y + 8.0,
-        16.0,
-        dark::TEXT_DIM,
-    );
-
+pub(super) fn system(c: Rect, mouse: Vec2, actions: &mut Vec<CodexAction>) {
     let bw = 260.0;
     let bh = 46.0;
-    let mut y = c.y + 44.0;
+    let mut y = c.y;
     for (label, action) in [
         ("Save Game", CodexAction::Save),
         ("Load Game", CodexAction::Load),
