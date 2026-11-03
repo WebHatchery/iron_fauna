@@ -14,3 +14,7 @@ Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
 
 - [ ] **UI-09 — HELP:** verify one open/close per tap without forwarding releases in exploration, battle, and bench; check first-use and returning-player wording on a live touch surface.
 - [ ] **UI-11 — Live review:** investigate browser CODEX/navigation clicks producing no transition after New Game. Then verify detail open/back, dense-item scrolling/repair, exposed-core targeting, resize with menus open, long dialogue, outcomes, and save/load at normal/minimum canvases. Replace evidence in `docs/verification/` and record the input path; screenshots alone do not verify touch.
+
+## Settings and display
+
+- [ ] Add a Fullscreen toggle to Settings and persist/apply the player's display preference.
