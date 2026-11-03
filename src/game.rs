@@ -33,6 +33,7 @@ use macroquad_toolkit::persistence::{
     load_from_slot_with_migration, save_to_slot_with_version, slot_exists,
 };
 use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame};
+use macroquad_toolkit::settings::GameSettings;
 
 enum Mode {
     Menu,
@@ -69,6 +70,7 @@ pub struct Game {
     assets: AssetManager,
     notifications: NotificationManager,
     audio: Audio,
+    settings: GameSettings,
     mode: Mode,
     return_to: ReturnTo,
     pending_duel: Option<PendingDuel>,
@@ -111,6 +113,17 @@ impl Game {
         // Populate the sprite UI-skin cache from the just-loaded textures.
         ui::skin::init(&assets);
 
+        let mut settings = GameSettings::load(&data.config.game_name);
+        settings.sanitize();
+        let capture_mode = macroquad_toolkit::capture::capture_requested("IRON_FAUNA");
+        if capture_mode || cfg!(target_arch = "wasm32") {
+            settings.fullscreen = false;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if !capture_mode {
+            settings.apply_display();
+        }
+
         let session = GameSession::new_game(&data);
         let save_exists = slot_exists(&data.config.game_name, &data.config.save_slot);
         let audio = Audio::load().await;
@@ -121,6 +134,7 @@ impl Game {
             assets,
             notifications: NotificationManager::new(),
             audio,
+            settings,
             mode: Mode::Menu,
             return_to: ReturnTo::Menu,
             pending_duel: None,
@@ -403,7 +417,7 @@ impl Game {
                 actions = ui::draw_main_menu(&ctx);
             }
             Mode::Settings(screen) => {
-                settings_actions = screen.draw(&self.session, &virtual_ui);
+                settings_actions = screen.draw(&self.session, &self.settings, &virtual_ui);
             }
             Mode::Overworld(screen) => screen.draw(&self.data, &self.session, &self.assets),
             Mode::Settlement(screen) => {

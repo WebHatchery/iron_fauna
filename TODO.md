@@ -17,4 +17,4 @@ Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
 
 ## Settings and display
 
-- [ ] Add a Fullscreen toggle to Settings and persist/apply the player's display preference.
+- [x] Add a Fullscreen toggle to Settings and persist/apply the player's display preference.

@@ -6,6 +6,7 @@ use crate::state::{GameSession, PaceSetting};
 use crate::ui::{menu_button, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
+use macroquad_toolkit::settings::GameSettings;
 use macroquad_toolkit::ui::{draw_ui_text_ex, VirtualUi};
 
 pub struct SettingsScreen;
@@ -14,10 +15,16 @@ pub struct SettingsScreen;
 pub enum SettingsAction {
     Back,
     TogglePace,
+    ToggleFullscreen,
 }
 
 impl SettingsScreen {
-    pub fn draw(&self, session: &GameSession, ui: &VirtualUi) -> Vec<SettingsAction> {
+    pub fn draw(
+        &self,
+        session: &GameSession,
+        settings: &GameSettings,
+        ui: &VirtualUi,
+    ) -> Vec<SettingsAction> {
         let mut actions = Vec::new();
         let mouse = ui.mouse_position();
         clear_background(Color::new(0.05, 0.055, 0.07, 1.0));
@@ -62,6 +69,41 @@ impl SettingsScreen {
             mouse,
         ) {
             actions.push(SettingsAction::TogglePace);
+        }
+
+        let display_row = Rect::new(72.0, 260.0, LOGICAL_WIDTH - 144.0, 84.0);
+        draw_surface(
+            display_row,
+            &SurfaceStyle::new(Color::new(0.08, 0.085, 0.11, 0.95))
+                .with_border(1.0, Color::new(0.30, 0.34, 0.42, 0.6)),
+        );
+        draw_ui_text_ex(
+            "Fullscreen",
+            display_row.x + 20.0,
+            display_row.y + 30.0,
+            TextStyle::new(21.0, dark::TEXT_BRIGHT).params(),
+        );
+        draw_ui_text_ex(
+            "Use the full display for the world.",
+            display_row.x + 20.0,
+            display_row.y + 58.0,
+            TextStyle::new(15.0, dark::TEXT_DIM).params(),
+        );
+        if menu_button(
+            Rect::new(
+                display_row.right() - 200.0,
+                display_row.y + 22.0,
+                180.0,
+                40.0,
+            ),
+            &format!(
+                "Fullscreen: {}",
+                if settings.fullscreen { "On" } else { "Off" }
+            ),
+            true,
+            mouse,
+        ) {
+            actions.push(SettingsAction::ToggleFullscreen);
         }
 
         if menu_button(

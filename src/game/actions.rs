@@ -48,6 +48,13 @@ impl Game {
                 self.notifications
                     .info(format!("Pace: {}", self.session.pace.display_name()));
             }
+            SettingsAction::ToggleFullscreen => {
+                self.settings.toggle_fullscreen();
+                if let Err(error) = self.settings.save(&self.data.config.game_name) {
+                    self.notifications
+                        .danger(format!("Settings could not be saved: {error}"));
+                }
+            }
         }
     }
 
