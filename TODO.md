@@ -1,20 +1,29 @@
-# TODO — IRON FAUNA
+# IRON FAUNA TODO
 
-## UI subtraction
+Reviewed 2026-11-16 against the current source and project plans. Agent-only work,
+ordered by priority: P1 fixes/reliability, then P2 improvements. Verification uses
+local builds and agent-driven input; investigation items are not confirmed bugs.
 
-Details and retention decisions: [audit](docs/ui_subtraction_audit.md).
+- [ ] **P1 — Reproduce the browser navigation failure after New Game.** Follow the CODEX/navigation
+  issue recorded in the existing UI review; inspect `src/game.rs` and `src/ui/overworld.rs` with
+  agent-driven browser input. Fix the cause only after identifying the active state and input path.
 
-- [ ] **SUB-02 — Exploration:** dismiss the permanent HELP hint after first-use guidance; preserve HELP and movement/interaction controls.
-- [ ] **SUB-03 — Battle commands:** move repeated row/SELECT/BACK instructions into first-use guidance and HELP; retain visible controls and forced-hop warnings.
-- [ ] **SUB-06 — Battle history:** replace permanent RECENT rows with a visible history disclosure; preserve missed-event access, temporary feedback, and urgent state.
-- [ ] **SUB-08 — Bench:** move slot-operation and synergy explanations into first-use guidance/HELP; retain slot prompts, REMOVE, element/synergy labels, and power/strain warnings.
-- [ ] **SUB-09 — Bench mounts:** hide mountless limbs and redundant region labels; keep full anatomy in optional details and distinct region mappings on usable mounts.
+- [ ] **P1 — Make Help consume its own release.** Exercise open/close in exploration, battle, and
+  bench through `src/ui/overworld.rs`, `battle.rs`, and `outfit.rs`; ensure one tap produces one
+  transition and never selects an action underneath.
 
-## Interaction and layout verification
+- [ ] **P2 — Finish contextual teaching.** Apply SUB-02/03/08 from `docs/ui_subtraction_audit.md`:
+  retire repeated movement, row-selection, and bench-operation instructions after first use while
+  retaining Help, forced-hop warnings, slot prompts, and exact replacement consequences.
 
-- [ ] **UI-09 — HELP:** verify one open/close per tap without forwarding releases in exploration, battle, and bench; check first-use and returning-player wording on a live touch surface.
-- [ ] **UI-11 — Live review:** investigate browser CODEX/navigation clicks producing no transition after New Game. Then verify detail open/back, dense-item scrolling/repair, exposed-core targeting, resize with menus open, long dialogue, outcomes, and save/load at normal/minimum canvases. Replace evidence in `docs/verification/` and record the input path; screenshots alone do not verify touch.
+- [ ] **P2 — Make battle history an optional disclosure.** Replace permanent RECENT rows in
+  `src/ui/battle/hud.rs` with a visible history action; retain missed-event access, transient combat
+  feedback, and urgent current state.
 
-## Settings and display
+- [ ] **P2 — Focus bench anatomy on usable mounts.** In `src/ui/outfit.rs`, hide mountless limb rows
+  and redundant region labels by default while keeping the full anatomy inspectable and preserving
+  distinct usable mappings, REMOVE, power, and strain warnings.
 
-- [x] Add a Fullscreen toggle to Settings and persist/apply the player's display preference.
+- [ ] **P2 — Verify dense items and battle recovery.** Use local browser automation for long
+  dialogue, detail Back, repair/scrolling, exposed-core targeting, save/load, outcomes, and resize
+  with menus open. Fix reproduced clipping and replace equivalent captures.
