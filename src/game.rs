@@ -80,6 +80,13 @@ pub struct Game {
 }
 
 impl Game {
+    pub fn analytics_playing(&self) -> bool {
+        matches!(
+            self.mode,
+            Mode::Overworld(_) | Mode::Settlement(_) | Mode::Outfit(_) | Mode::Battle(_)
+        )
+    }
+
     pub async fn new() -> Self {
         let data = GameData::load().unwrap_or_else(|err| {
             panic!("IRON FAUNA embedded data failed to load: {}", err);

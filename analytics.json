@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "iron_fauna",
+  "write_key": "hs-583659bdd8efc33402ddafc00dab576d586a27fd6f46f459"
+}
