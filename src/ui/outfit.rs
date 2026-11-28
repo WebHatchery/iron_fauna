@@ -97,14 +97,20 @@ impl OutfitScreen {
             actions.push(OutfitAction::Back);
         }
 
-        self.draw_header(session, mouse, &mut actions);
-        self.draw_roster(data, session, mouse, &mut actions);
-        self.draw_creature_panel(data, session, mouse, &mut actions);
-        self.draw_item_panel(data, session, mouse, &mut actions);
+        let input_blocked = was_help_open || help_input_consumed;
+        let action_mouse = if input_blocked {
+            vec2(-10_000.0, -10_000.0)
+        } else {
+            mouse
+        };
+        self.draw_header(session, action_mouse, &mut actions);
+        self.draw_roster(data, session, action_mouse, &mut actions, input_blocked);
+        self.draw_creature_panel(data, session, action_mouse, &mut actions);
+        self.draw_item_panel(data, session, action_mouse, &mut actions, input_blocked);
         if self.help_open {
             self.draw_help();
         }
-        if was_help_open || help_input_consumed {
+        if input_blocked {
             actions.clear();
         }
         actions
@@ -151,6 +157,7 @@ impl OutfitScreen {
         session: &GameSession,
         mouse: Vec2,
         actions: &mut Vec<OutfitAction>,
+        input_blocked: bool,
     ) {
         let roster = &session.profile.roster;
         let rect = Rect::new(18.0, 80.0, 320.0, LOGICAL_HEIGHT - 98.0);
@@ -171,7 +178,9 @@ impl OutfitScreen {
         let stored_count = roster.stored().count();
         let total_height =
             40.0 + roster.party.len() as f32 * 52.0 + 34.0 + stored_count as f32 * 52.0;
-        self.roster_scroll.update_at(view, total_height, mouse);
+        if !input_blocked {
+            self.roster_scroll.update_at(view, total_height, mouse);
+        }
         let mut y = view.y + 10.0 - self.roster_scroll.offset();
 
         let slots_free = roster.slots_free(data);
@@ -563,6 +572,7 @@ impl OutfitScreen {
         session: &GameSession,
         mouse: Vec2,
         actions: &mut Vec<OutfitAction>,
+        input_blocked: bool,
     ) {
         let rect = Rect::new(838.0, 80.0, 424.0, LOGICAL_HEIGHT - 98.0);
         draw_surface_with_title(
@@ -632,7 +642,9 @@ impl OutfitScreen {
             .filter(|item| !equipped.contains(&item.id))
             .count();
         let total_height = 10.0 + available as f32 * 50.0;
-        self.item_scroll.update_at(view, total_height, mouse);
+        if !input_blocked {
+            self.item_scroll.update_at(view, total_height, mouse);
+        }
         let accepts_press = !self.item_scroll.absorbs_press();
         let action_mouse = if accepts_press {
             mouse
