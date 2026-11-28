@@ -77,6 +77,7 @@ pub struct Game {
     /// Set while a factory-heart or relapse-confrontation fight is underway.
     pending_boss: Option<(String, BossKind)>,
     save_exists: bool,
+    suppress_opening_codex_input: bool,
 }
 
 impl Game {
@@ -147,6 +148,7 @@ impl Game {
             pending_duel: None,
             pending_boss: None,
             save_exists,
+            suppress_opening_codex_input: false,
         }
     }
 
@@ -177,6 +179,7 @@ impl Game {
                 OverworldResult::HeartInteract(factory_id) => self.heart_interact(&factory_id),
                 OverworldResult::OpenCodex => {
                     self.mode = Mode::Codex(Box::new(CodexScreen::new(&self.session, None)));
+                    self.suppress_opening_codex_input = true;
                 }
             },
             _ => {}
@@ -453,6 +456,12 @@ impl Game {
             }
             Mode::Codex(screen) => {
                 codex_actions = screen.draw(&self.data, &self.session, &virtual_ui);
+                if self.suppress_opening_codex_input {
+                    // The exploration update and this draw share the opening
+                    // release or Tab press; neither should close the new view.
+                    codex_actions.clear();
+                    self.suppress_opening_codex_input = false;
+                }
             }
         }
         end_virtual_ui_frame();

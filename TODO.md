@@ -4,9 +4,8 @@ Reviewed 2026-11-16 against the current source and project plans. Agent-only wor
 ordered by priority: P1 fixes/reliability, then P2 improvements. Verification uses
 local builds and agent-driven input; investigation items are not confirmed bugs.
 
-- [ ] **P1 — Reproduce the browser navigation failure after New Game.** Follow the CODEX/navigation
-  issue recorded in the existing UI review; inspect `src/game.rs` and `src/ui/overworld.rs` with
-  agent-driven browser input. Fix the cause only after identifying the active state and input path.
+- [ ] **P1 — Verify Codex opening with touch.** After New Game, use emulated touch to open Codex,
+  change tabs, and close it at the minimum supported canvas without triggering the underlying map.
 
 - [ ] **P1 — Make Help consume its own release.** Exercise open/close in exploration, battle, and
   bench through `src/ui/overworld.rs`, `battle.rs`, and `outfit.rs`; ensure one tap produces one
