@@ -11,9 +11,10 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   input; the bench also blocks underlying scrolling and actions. Exercise open/close in all three
   screens with pointer and touch, including drags and releases over underlying controls.
 
-- [ ] **P2 — Finish contextual teaching.** Apply SUB-02/03/08 from `docs/ui_subtraction_audit.md`:
-  retire repeated movement, row-selection, and bench-operation instructions after first use while
-  retaining Help, forced-hop warnings, slot prompts, and exact replacement consequences.
+- [ ] **P2 — Finish contextual teaching.** Apply SUB-03/08 from `docs/ui_subtraction_audit.md`:
+  retire repeated row-selection and bench-operation instructions after first use while retaining
+  Help, forced-hop warnings, slot prompts, and exact replacement consequences. Verify exploration's
+  first-step prompt dismisses and Help remains available with agent-driven input at 1920×1080.
 
 - [ ] **P2 — Make battle history an optional disclosure.** Replace permanent RECENT rows in
   `src/ui/battle/hud.rs` with a visible history action; retain missed-event access, transient combat

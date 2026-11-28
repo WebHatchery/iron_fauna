@@ -400,19 +400,21 @@ impl OverworldScreen {
             );
         }
 
-        draw_rectangle(
-            WORLD_VIEW.x,
-            WORLD_VIEW.bottom() + 8.0,
-            WORLD_VIEW.w,
-            30.0,
-            Color::new(0.0, 0.0, 0.0, 0.45),
-        );
-        draw_ui_text_ex(
-            "Touch HELP for movement, interaction, and menu controls",
-            WORLD_VIEW.x + 10.0,
-            WORLD_VIEW.bottom() + 29.0,
-            TextStyle::new(15.0, dark::TEXT_DIM).params(),
-        );
+        if session.steps == 0 {
+            draw_rectangle(
+                WORLD_VIEW.x,
+                WORLD_VIEW.bottom() + 8.0,
+                WORLD_VIEW.w,
+                30.0,
+                Color::new(0.0, 0.0, 0.0, 0.45),
+            );
+            draw_ui_text_ex(
+                "Hold UP, DOWN, LEFT or RIGHT to walk · Tap HELP for controls",
+                WORLD_VIEW.x + 10.0,
+                WORLD_VIEW.bottom() + 29.0,
+                TextStyle::new(15.0, dark::TEXT_DIM).params(),
+            );
+        }
     }
 
     fn draw_help(&self) {
