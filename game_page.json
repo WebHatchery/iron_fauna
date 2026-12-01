@@ -6,7 +6,7 @@
   },
   "canvas_rendering": "pixelated",
   "viewport": {
-    "normal": "1280x720",
+    "normal": "1920x1080",
     "minimum": "960x540",
     "portrait": "Show the enlarge-window message; landscape is required"
   },
