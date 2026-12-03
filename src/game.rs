@@ -33,7 +33,6 @@ use macroquad_toolkit::persistence::{
     load_from_slot_with_migration, save_to_slot_with_version, slot_exists,
 };
 use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame};
-use macroquad_toolkit::settings::GameSettings;
 
 enum Mode {
     Menu,
@@ -70,7 +69,6 @@ pub struct Game {
     assets: AssetManager,
     notifications: NotificationManager,
     audio: Audio,
-    settings: GameSettings,
     mode: Mode,
     return_to: ReturnTo,
     pending_duel: Option<PendingDuel>,
@@ -121,15 +119,25 @@ impl Game {
         // Populate the sprite UI-skin cache from the just-loaded textures.
         ui::skin::init(&assets);
 
-        let mut settings = GameSettings::load(&data.config.game_name);
-        settings.sanitize();
-        let capture_mode = macroquad_toolkit::capture::capture_requested("IRON_FAUNA");
-        if capture_mode || cfg!(target_arch = "wasm32") {
-            settings.fullscreen = false;
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        if !capture_mode {
-            settings.apply_display();
+        macroquad_toolkit::menu::install(
+            &data.config.game_name,
+            macroquad_toolkit::settings::SettingsFeatures {
+                fullscreen: true,
+                ..Default::default()
+            },
+        );
+        macroquad_toolkit::menu::set_pause_actions(&[
+            macroquad_toolkit::menu::PauseAction {
+                id: "save",
+                label: "Save Game",
+            },
+            macroquad_toolkit::menu::PauseAction {
+                id: "load",
+                label: "Load Game",
+            },
+        ]);
+        if macroquad_toolkit::capture::capture_requested("IRON_FAUNA") {
+            set_fullscreen(false);
         }
 
         let session = GameSession::new_game(&data);
@@ -142,7 +150,6 @@ impl Game {
             assets,
             notifications: NotificationManager::new(),
             audio,
-            settings,
             mode: Mode::Menu,
             return_to: ReturnTo::Menu,
             pending_duel: None,
@@ -162,6 +169,7 @@ impl Game {
 
     pub fn update(&mut self, dt: f32) {
         self.notifications.update(dt);
+        macroquad_toolkit::menu::set_in_game(!matches!(self.mode, Mode::Menu | Mode::Settings(_)));
 
         match &mut self.mode {
             Mode::Battle(screen) => match screen.update(&self.data, &self.audio, dt) {
@@ -427,7 +435,7 @@ impl Game {
                 actions = ui::draw_main_menu(&ctx);
             }
             Mode::Settings(screen) => {
-                settings_actions = screen.draw(&self.session, &self.settings, &virtual_ui);
+                settings_actions = screen.draw(&self.session, &virtual_ui);
             }
             Mode::Overworld(screen) => screen.draw(&self.data, &self.session, &self.assets),
             Mode::Settlement(screen) => {
@@ -574,6 +582,17 @@ impl Game {
                 }
             })
             .collect()
+    }
+
+    /// React to the shared Escape menu.
+    pub fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        use macroquad_toolkit::menu::MenuEvent;
+        match event {
+            MenuEvent::ExitToMenu => self.mode = Mode::Menu,
+            MenuEvent::Action("save") => self.save_game(),
+            MenuEvent::Action("load") => self.load_game(),
+            MenuEvent::SettingsApplied(_) | MenuEvent::Action(_) => {}
+        }
     }
 
     fn save_game(&mut self) {

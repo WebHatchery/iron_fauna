@@ -1,17 +1,11 @@
 //! Macroquad game template wired to macroquad-toolkit.
 
 use iron_fauna::game::Game;
-use iron_fauna::ui;
 use macroquad::prelude::*;
 use macroquad_toolkit::capture;
 
 fn window_conf() -> Conf {
-    capture::capture_window_conf(
-        "IRON_FAUNA",
-        "IRON FAUNA",
-        1920,
-        1080,
-    )
+    capture::capture_window_conf("IRON_FAUNA", "IRON FAUNA", 1920, 1080)
 }
 
 #[macroquad::main(window_conf)]
@@ -24,8 +18,11 @@ async fn main() {
         for config in configs {
             game.begin_capture_scene(&config.scene);
             capture::run_capture_once(&config, |dt| {
-                game.update(dt);
-                game.draw();
+                if macroquad_toolkit::menu::begin_frame() {
+                    game.update(dt);
+                    game.draw();
+                    macroquad_toolkit::menu::end_frame();
+                }
             })
             .await;
         }
@@ -42,9 +39,15 @@ async fn main() {
 
     loop {
         let dt = get_frame_time().min(0.1);
-        game.update(dt);
-        game.draw();
-        analytics.update(game.analytics_playing());
+        if macroquad_toolkit::menu::begin_frame() {
+            game.update(dt);
+            game.draw();
+            macroquad_toolkit::menu::end_frame();
+        }
+        while let Some(event) = macroquad_toolkit::menu::take_event() {
+            game.handle_menu(event);
+        }
+        analytics.update(game.analytics_playing() && !macroquad_toolkit::menu::is_open());
         next_frame().await;
     }
 }

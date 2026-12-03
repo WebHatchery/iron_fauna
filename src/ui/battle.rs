@@ -124,7 +124,7 @@ impl BattleScreen {
         }
 
         if self.help_open {
-            if is_key_pressed(KeyCode::Escape) || logical_mouse_released(HELP_BUTTON) {
+            if macroquad_toolkit::menu::take_escape() || logical_mouse_released(HELP_BUTTON) {
                 self.help_open = false;
             }
             return BattleScreenResult::Continue;

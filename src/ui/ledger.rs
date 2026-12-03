@@ -25,7 +25,7 @@ pub fn mood_color(mood: RegionMood) -> Color {
 impl LedgerScreen {
     /// Returns true when the player dismisses the screen.
     pub fn draw(&self, data: &GameData, session: &GameSession, ui: &VirtualUi) -> bool {
-        let mut close = is_key_pressed(KeyCode::Escape);
+        let mut close = macroquad_toolkit::menu::take_escape();
         let mouse = ui.mouse_position();
 
         clear_background(Color::new(0.04, 0.045, 0.06, 1.0));

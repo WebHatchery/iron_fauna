@@ -116,7 +116,7 @@ impl CodexScreen {
             return actions;
         }
 
-        if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Tab) {
+        if macroquad_toolkit::menu::take_escape() || is_key_pressed(KeyCode::Tab) {
             actions.push(CodexAction::Close);
         }
         // Number keys jump straight to a tab.

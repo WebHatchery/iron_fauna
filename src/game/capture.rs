@@ -203,7 +203,11 @@ impl Game {
             "codex_quests" => self.codex_scene(crate::ui::codex::CodexTab::Quests, None),
             "codex_journal" => self.codex_scene(crate::ui::codex::CodexTab::Journal, None),
             "codex_system" => self.codex_scene(crate::ui::codex::CodexTab::System, None),
-            "settings" => self.mode = Mode::Settings(SettingsScreen),
+            "settings" => {
+                self.mode = Mode::Menu;
+                macroquad_toolkit::menu::open_settings();
+            }
+            "options" => self.mode = Mode::Settings(SettingsScreen),
             "bestiary" | "bestiary_owned" | "bestiary_unknown" => {
                 // Seed a partial collection so the screen shows both states.
                 for sp in [

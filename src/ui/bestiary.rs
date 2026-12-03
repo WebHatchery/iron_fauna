@@ -38,7 +38,7 @@ impl BestiaryScreen {
 
     /// Returns true when the player dismisses the screen.
     pub fn draw(&mut self, data: &GameData, session: &GameSession, ui: &VirtualUi) -> bool {
-        let mut close = is_key_pressed(KeyCode::Escape);
+        let mut close = macroquad_toolkit::menu::take_escape();
         let mouse = ui.mouse_position();
         clear_background(Color::new(0.05, 0.055, 0.07, 1.0));
 

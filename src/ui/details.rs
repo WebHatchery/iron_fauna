@@ -36,5 +36,5 @@ pub fn draw_details(title: &str, description: &str, mouse: Vec2) -> bool {
         true,
         mouse,
     );
-    back || is_key_pressed(KeyCode::Escape)
+    back || macroquad_toolkit::menu::take_escape()
 }

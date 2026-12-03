@@ -34,7 +34,8 @@ impl Game {
             }
             UiAction::StartDevBattle => self.start_dev_battle(),
             UiAction::Load => self.load_game(),
-            UiAction::OpenSettings => self.mode = Mode::Settings(SettingsScreen),
+            UiAction::OpenSettings => macroquad_toolkit::menu::open_settings(),
+            UiAction::OpenOptions => self.mode = Mode::Settings(SettingsScreen),
             UiAction::ExitGame => self.quit_game(),
         }
     }
@@ -48,21 +49,12 @@ impl Game {
                 self.notifications
                     .info(format!("Pace: {}", self.session.pace.display_name()));
             }
-            SettingsAction::ToggleFullscreen => {
-                self.settings.toggle_fullscreen();
-                if let Err(error) = self.settings.save(&self.data.config.game_name) {
-                    self.notifications
-                        .danger(format!("Settings could not be saved: {error}"));
-                }
-            }
         }
     }
 
-    /// Quits the game. On the web the browser owns the tab, so this is a no-op
-    /// there and the Exit button simply does nothing.
+    /// Quits the game: closes the window natively, leaves the page on the web.
     pub(super) fn quit_game(&mut self) {
-        #[cfg(not(target_arch = "wasm32"))]
-        std::process::exit(0);
+        macroquad_toolkit::menu::quit_game();
     }
 
     pub(super) fn apply_outfit_action(&mut self, action: OutfitAction) {

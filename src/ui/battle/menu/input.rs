@@ -18,7 +18,7 @@ impl BattleScreen {
         let mut confirm = is_key_pressed(KeyCode::Enter)
             || is_key_pressed(KeyCode::KpEnter)
             || is_key_pressed(KeyCode::Z);
-        let back = is_key_pressed(KeyCode::Escape)
+        let back = macroquad_toolkit::menu::take_escape()
             || is_key_pressed(KeyCode::Backspace)
             || logical_mouse_released(footer[2]);
 

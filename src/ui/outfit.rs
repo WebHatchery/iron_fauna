@@ -84,7 +84,7 @@ impl OutfitScreen {
         let mut help_input_consumed = false;
 
         if self.help_open {
-            if is_key_pressed(KeyCode::Escape) || logical_mouse_released(HELP_BUTTON) {
+            if macroquad_toolkit::menu::take_escape() || logical_mouse_released(HELP_BUTTON) {
                 self.help_open = false;
                 help_input_consumed = true;
             }
@@ -93,7 +93,7 @@ impl OutfitScreen {
             help_input_consumed = true;
         }
 
-        if is_key_pressed(KeyCode::Escape) && !was_help_open && !help_input_consumed {
+        if !was_help_open && !help_input_consumed && macroquad_toolkit::menu::take_escape() {
             actions.push(OutfitAction::Back);
         }
 

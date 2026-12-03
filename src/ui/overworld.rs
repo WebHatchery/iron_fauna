@@ -100,7 +100,7 @@ impl OverworldScreen {
         dt: f32,
     ) -> OverworldResult {
         if self.help_open {
-            if is_key_pressed(KeyCode::Escape) || logical_mouse_released(OPEN_HELP) {
+            if macroquad_toolkit::menu::take_escape() || logical_mouse_released(OPEN_HELP) {
                 self.help_open = false;
             }
             return OverworldResult::Continue;
@@ -109,10 +109,9 @@ impl OverworldScreen {
             self.help_open = true;
             return OverworldResult::Continue;
         }
-        if (is_key_pressed(KeyCode::Escape) || logical_mouse_released(OPEN_MENU))
-            && self.dialogue.is_none()
-        {
-            return OverworldResult::BackToMenu;
+        if logical_mouse_released(OPEN_MENU) && self.dialogue.is_none() {
+            macroquad_toolkit::menu::open();
+            return OverworldResult::Continue;
         }
         if (is_key_pressed(KeyCode::Tab) || logical_mouse_released(OPEN_CODEX))
             && self.dialogue.is_none()
