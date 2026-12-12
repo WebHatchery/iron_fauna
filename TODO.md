@@ -30,8 +30,13 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 
 ## Desktop resolution
 
-- [ ] **P2 - Verify and fix the actual 1920x1080 client area.** Check the default
-  window with a fresh profile and no size overrides. The recorded client output is 1904x1022. Check window borders and work-area clamping.
-  Correct any mismatch while preserving saved choices and smaller viewports.
-  Repeat the hidden capture for `settings` at 1920x1080, confirm the PNG
-  dimensions and check Settings, gameplay layout and pointer alignment.
+- [x] **Verify the 1920x1080 request and default layout.** `src/main.rs` requests
+  1920x1080. A standard hidden capture with no size override produced
+  `ui_settings.png` and `ui_overworld.png` at 1904x1022 on this 1080p host; the
+  decorated client/work-area clamp is expected, so the game does not force
+  fullscreen or request an oversized window. Settings and overworld controls
+  fit that client area. A separate hidden 1280x720 capture also fit both pages.
+- [ ] **Check interactive display settings.** Hidden captures do not dispatch
+  clicks or keyboard input; still verify pointer alignment, fullscreen toggle
+  persistence, and returning to the same encounter after editing Combat Pace
+  with a fresh profile. No real save or setting was changed in this pass.
