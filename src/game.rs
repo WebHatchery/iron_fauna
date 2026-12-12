@@ -70,6 +70,7 @@ pub struct Game {
     notifications: NotificationManager,
     audio: Audio,
     mode: Mode,
+    settings_origin: Option<Box<Mode>>,
     return_to: ReturnTo,
     pending_duel: Option<PendingDuel>,
     /// Set while a factory-heart or relapse-confrontation fight is underway.
@@ -126,6 +127,10 @@ impl Game {
                 ..Default::default()
             },
         );
+        macroquad_toolkit::menu::set_settings_page(macroquad_toolkit::menu::PauseAction {
+            id: "pace",
+            label: "Combat Pace",
+        });
         macroquad_toolkit::menu::set_pause_actions(&[
             macroquad_toolkit::menu::PauseAction {
                 id: "save",
@@ -151,6 +156,7 @@ impl Game {
             notifications: NotificationManager::new(),
             audio,
             mode: Mode::Menu,
+            settings_origin: None,
             return_to: ReturnTo::Menu,
             pending_duel: None,
             pending_boss: None,
@@ -589,6 +595,10 @@ impl Game {
         use macroquad_toolkit::menu::MenuEvent;
         match event {
             MenuEvent::ExitToMenu => self.mode = Mode::Menu,
+            MenuEvent::Action("pace") => {
+                let origin = std::mem::replace(&mut self.mode, Mode::Settings(SettingsScreen));
+                self.settings_origin = Some(Box::new(origin));
+            }
             MenuEvent::Action("save") => self.save_game(),
             MenuEvent::Action("load") => self.load_game(),
             MenuEvent::SettingsApplied(_) | MenuEvent::Action(_) => {}

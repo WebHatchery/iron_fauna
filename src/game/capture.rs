@@ -18,6 +18,7 @@ use crate::ui::verdict::{FactoryScreenKind, VerdictScreen};
 impl Game {
     /// Seeds a named state for the headless screenshot harness.
     pub fn begin_capture_scene(&mut self, scene_name: &str) {
+        macroquad_toolkit::menu::close();
         // Keep minimum-size evidence at stable filenames without moving captures.
         // The wrapper's window arguments still select the actual canvas size.
         let scene = scene_name.strip_suffix("_960x540").unwrap_or(scene_name);

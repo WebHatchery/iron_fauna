@@ -1,4 +1,4 @@
-//! Options — the game's own settings, reachable from the title screen. Pure
+//! Combat pace, reachable through Settings throughout the run. Pure
 //! view layer: it reads state and returns intents; `game.rs` applies them.
 //! Volume and display live on the shared toolkit settings page; Save/Load/Exit
 //! live in the in-game Codex and the Escape menu.
@@ -28,7 +28,7 @@ impl SettingsScreen {
         }
 
         draw_ui_text_ex(
-            "OPTIONS",
+            "COMBAT PACE",
             72.0,
             88.0,
             TextStyle::new(38.0, Color::new(0.88, 0.86, 0.80, 1.0)).params(),
@@ -67,7 +67,7 @@ impl SettingsScreen {
 
         if menu_button(
             Rect::new(LOGICAL_WIDTH - 220.0, LOGICAL_HEIGHT - 58.0, 150.0, 40.0),
-            "Back [Esc]",
+            "Settings [Esc]",
             true,
             mouse,
         ) {

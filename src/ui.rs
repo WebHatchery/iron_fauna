@@ -89,7 +89,6 @@ pub enum UiAction {
     StartDevBattle,
     Load,
     OpenSettings,
-    OpenOptions,
     ExitGame,
 }
 
@@ -136,7 +135,6 @@ pub fn draw_main_menu(ctx: &MenuContext<'_>) -> Vec<UiAction> {
         ("New Game", UiAction::NewGame, true),
         ("Load", UiAction::Load, ctx.save_exists),
         ("Settings", UiAction::OpenSettings, true),
-        ("Options", UiAction::OpenOptions, true),
         ("Exit Game", UiAction::ExitGame, true),
     ];
     // Capture-only tooling must not look like a progression option in a

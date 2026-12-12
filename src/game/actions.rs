@@ -11,7 +11,7 @@ use crate::ui::codex::{CodexAction, CodexScreen};
 use crate::ui::ledger::LedgerScreen;
 use crate::ui::outfit::{OutfitAction, OutfitScreen};
 use crate::ui::overworld::OverworldScreen;
-use crate::ui::settings::{SettingsAction, SettingsScreen};
+use crate::ui::settings::SettingsAction;
 use crate::ui::settlement::{sell_price, SettlementAction, SettlementScreen, SettlementView};
 use crate::ui::verdict::VerdictAction;
 use crate::ui::UiAction;
@@ -35,7 +35,6 @@ impl Game {
             UiAction::StartDevBattle => self.start_dev_battle(),
             UiAction::Load => self.load_game(),
             UiAction::OpenSettings => macroquad_toolkit::menu::open_settings(),
-            UiAction::OpenOptions => self.mode = Mode::Settings(SettingsScreen),
             UiAction::ExitGame => self.quit_game(),
         }
     }
@@ -43,7 +42,10 @@ impl Game {
     pub(super) fn apply_settings_action(&mut self, action: SettingsAction) {
         self.audio.play(Sfx::Select);
         match action {
-            SettingsAction::Back => self.mode = Mode::Menu,
+            SettingsAction::Back => {
+                self.mode = self.settings_origin.take().map_or(Mode::Menu, |mode| *mode);
+                macroquad_toolkit::menu::return_to_settings();
+            }
             SettingsAction::TogglePace => {
                 self.session.pace = self.session.pace.toggled();
                 self.notifications
